@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { StudyProvider, useStudy } from './context/StudyContext';
 import Navigation from './components/Navigation';
+import CreditsModal from './components/CreditsModal';
 import HomePage from './pages/HomePage';
 import SubjectProgressPage from './pages/SubjectProgressPage';
 import EndSemPlanPage from './pages/EndSemPlanPage';
@@ -8,6 +9,7 @@ import SelfCarePage from './pages/SelfCarePage';
 
 function AppShell() {
   const [currentPage, setCurrentPage] = useState('home');
+  const [creditsOpen, setCreditsOpen] = useState(false);
   const { setSelectedDate, overallProgress } = useStudy();
 
   const handleNavigate = (page) => {
@@ -44,11 +46,23 @@ function AppShell() {
               Personal End-Semester Command · December 2026
             </span>
           </div>
-          <div className="footer-note">
-            Progress auto-saved locally · {overallProgress.completed} of {overallProgress.total} syllabus units complete ({overallProgress.percentage}%)
+          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+            <span className="footer-note">
+              Progress auto-saved locally · {overallProgress.completed} of {overallProgress.total} syllabus units complete ({overallProgress.percentage}%)
+            </span>
+            <button
+              type="button"
+              className="pastel-btn"
+              style={{ padding: '6px 14px', fontSize: '0.76rem' }}
+              onClick={() => setCreditsOpen(true)}
+            >
+              Image Credits &amp; Attribution
+            </button>
           </div>
         </footer>
       </div>
+
+      <CreditsModal isOpen={creditsOpen} onClose={() => setCreditsOpen(false)} />
     </div>
   );
 }

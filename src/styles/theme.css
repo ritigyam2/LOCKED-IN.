@@ -1318,6 +1318,123 @@ button {
   animation: pageFadeIn 0.28s ease-out;
 }
 
+/* Image Credits & Attribution Modal */
+.credits-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(248, 220, 231, 0.72);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.credits-modal {
+  width: 100%;
+  max-width: 860px;
+  max-height: 85vh;
+  overflow-y: auto;
+  background: var(--bg-canvas);
+  border: 1.5px solid var(--border-rose);
+  border-radius: 28px;
+  padding: 28px 30px;
+  box-shadow: var(--shadow-soft);
+}
+
+.credits-modal__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-rose);
+}
+
+.credits-notice-box {
+  margin-top: 16px;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: var(--bg-blush);
+  border: 1px solid var(--border-rose);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--text-body);
+}
+
+.credits-link {
+  color: var(--accent-rose-deep);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.credits-grid {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.credits-item {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid var(--border-cream);
+}
+
+.credits-thumb {
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  border-radius: 12px;
+  background: var(--bg-cream);
+  border: 1px solid var(--border-rose);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+}
+
+.credits-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.credits-meta {
+  min-width: 0;
+}
+
+.credits-item__title {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-ink);
+}
+
+.credits-item__place {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--accent-sage-deep);
+  margin-top: 2px;
+}
+
+.credits-item__credit {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+@media (max-width: 720px) {
+  .credits-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @keyframes pageFadeIn {
   from {
     opacity: 0;

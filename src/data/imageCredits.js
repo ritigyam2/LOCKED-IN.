@@ -1,0 +1,133 @@
+// Central Image Attribution & Takedown Registry
+// Update `credit` and `sourceUrl` with the original artist's handle and link before public deployment.
+
+export const TAKEDOWN_CONTACT_EMAIL = 'ritigyam2@gmail.com';
+
+export const IMAGE_CREDITS = [
+  {
+    src: '/assets/hero/hero-leopard.jpg',
+    title: 'Leopard Portrait Hero Background',
+    placement: 'Home · Hero Section',
+    credit: 'Curated via Pinterest (add original photographer/artist link)',
+    sourceUrl: '',
+  },
+  {
+    src: '/assets/icons/locking-in-char.jfif',
+    title: "I'm Locking In Study Character",
+    placement: 'Home · Syllabus Progress',
+    credit: 'Artist watermark on laptop (found via Pinterest — add creator handle/link)',
+    sourceUrl: '',
+  },
+  {
+    src: '/assets/quotes/trust-process.jfif',
+    title: 'Trust the Process Lily Poster',
+    placement: 'Home · Daily Plan Sidebar',
+    credit: 'kaliea. (found via Pinterest — add original link)',
+    sourceUrl: '',
+  },
+  {
+    src: '/assets/icons/butterfly.jfif',
+    title: 'Pink Watercolor Butterfly Sticker',
+    placement: 'Home · Mindset Corner',
+    credit: 'Curated via Pinterest (add original artist link)',
+    sourceUrl: '',
+  },
+  {
+    src: '/assets/icons/fabric-star.jfif',
+    title: 'Pink Stitched Fabric Star Sticker',
+    placement: 'Home · Mindset Corner',
+    credit: 'Curated via Pinterest (add original artist link)',
+    sourceUrl: '',
+  },
+  {
+    src: '/assets/quotes/born-to-win.jfif',
+    title: 'Born to Win Calligraphic Card',
+    placement: 'Home · Mindset Corner',
+    credit: 'Curated via Pinterest (add original artist link)',
+    sourceUrl: '',
+  },
+  {
+    src: '/assets/quotes/dont-give-up.jfif',
+    title: "Don't Give Up Pink Typography",
+    placement: 'Home · Mindset Corner',
+    credit: 'Curated via Pinterest (add original artist link)',
+    sourceUrl: '',
+  },
+  {
+    src: '/assets/quotes/i-can-i-will.jfif',
+    title: 'I Can and I Will Paper Sticker',
+    placement: 'Home · Mindset Corner',
+    credit: 'Curated via Pinterest (add original artist link)',
+    sourceUrl: '',
+  },
+  {
+    src: '/assets/quotes/discipline.jfif',
+    title: 'Discipline & Consistency Graphic',
+    placement: 'Subject Progress · Header',
+    credit: 'Curated via Pinterest (add original artist link)',
+    sourceUrl: '',
+  },
+  {
+    src: '/assets/quotes/dream-big.jfif',
+    title: 'Dream So Big Pink Poster',
+    placement: 'Subject Progress · Header',
+    credit: 'Curated via Pinterest (add original artist link)',
+    sourceUrl: '',
+  },
+  {
+    src: '/assets/quotes/fail-finals.jfif',
+    title: 'Finals Motivation Sticker',
+    placement: 'End-Sem Plan · Header',
+    credit: 'Curated via Pinterest (add original artist link)',
+    sourceUrl: '',
+  },
+  {
+    src: '/assets/icons/heart-dice.jfif',
+    title: 'Pink Heart Dice Watercolor Sticker',
+    placement: 'End-Sem Plan · Header',
+    credit: 'Curated via Pinterest (add original artist link)',
+    sourceUrl: '',
+  },
+  {
+    src: '/assets/quotes/nokia-dream.jfif',
+    title: 'Pink Nokia Dream Came True Graphic',
+    placement: 'End-Sem Plan · Hit-List',
+    credit: 'Curated via Pinterest (add original artist link)',
+    sourceUrl: '',
+  },
+  {
+    src: '/assets/icons/matcha-cat.jfif',
+    title: 'Matcha Cat with Pink Bow Sticker',
+    placement: 'Self-Care · Header',
+    credit: 'Curated via Pinterest (add original artist link)',
+    sourceUrl: '',
+  },
+  {
+    src: '/assets/icons/pink-lily.jfif',
+    title: 'Pink Watercolor Lily Flower',
+    placement: 'Self-Care · Header',
+    credit: 'Curated via Pinterest (add original artist link)',
+    sourceUrl: '',
+  },
+  {
+    src: '/assets/quotes/meant-for-you.jfif',
+    title: 'Gentle Reminder Quote Card',
+    placement: 'Self-Care · Sidebar',
+    credit: 'Curated via Pinterest (add original artist link)',
+    sourceUrl: '',
+  },
+  {
+    src: '/assets/icons/bunny.jfif',
+    title: 'White Bunny with Pink Bow',
+    placement: 'Self-Care · Sidebar',
+    credit: 'Curated via Pinterest (add original artist link)',
+    sourceUrl: '',
+  },
+  {
+    src: '/assets/quotes/just-new.jfif',
+    title: "It's Not Hard, It's Just New Card",
+    placement: 'Self-Care · Sidebar',
+    credit: 'Curated via Pinterest (add original artist link)',
+    sourceUrl: '',
+  },
+];
