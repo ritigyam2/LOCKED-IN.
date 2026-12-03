@@ -63,7 +63,7 @@ export const IMAGE_CREDITS = [
   {
     src: '/assets/quotes/discipline.jfif',
     title: 'Discipline & Consistency Graphic',
-    placement: 'Subject Progress · Header',
+    placement: 'Home · Daily Plan & Subject Progress',
     credit: 'Curated via Pinterest (add original artist link)',
     sourceUrl: '',
   },

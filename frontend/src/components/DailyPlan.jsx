@@ -62,7 +62,8 @@ export default function DailyPlan({ onNavigate }) {
   return (
     <section className="editorial-section" aria-label="Selected date study plan">
       <div className="daily-grid">
-        <div className="daily-card">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <div className="daily-card">
           <div className="daily-header">
             <div>
               <span className="section-kicker">
@@ -171,10 +172,21 @@ export default function DailyPlan({ onNavigate }) {
               aria-label="Estimated duration in minutes"
               title="Minutes"
             />
-            <button type="submit" className="pastel-btn">
-              Add Task
-            </button>
-          </form>
+              <button type="submit" className="pastel-btn">
+                Add Task
+              </button>
+            </form>
+          </div>
+
+          <div
+            className="scrapbook-frame scrapbook-frame--tilt-left"
+            style={{ width: '100%', maxWidth: '520px', margin: '0 auto' }}
+          >
+            <img
+              src="/assets/quotes/discipline.jfif"
+              alt="Discipline and Consistency quote"
+            />
+          </div>
         </div>
 
         {/* Daily Summary + Editorial Scrapbook Quote */}
