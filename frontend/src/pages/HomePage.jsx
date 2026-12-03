@@ -37,6 +37,9 @@ export default function HomePage({ onNavigate }) {
             <div className="scrapbook-frame" style={{ width: '74px', padding: '6px' }}>
               <img src="/assets/icons/fabric-star.jfif" alt="Pink stitched star sticker" />
             </div>
+            <div className="scrapbook-frame" style={{ width: '74px', padding: '6px' }}>
+              <img src="/assets/icons/polka-bg.jfif" alt="Blush pink polka dot pattern swatch" />
+            </div>
           </div>
         </div>
 
@@ -49,6 +52,15 @@ export default function HomePage({ onNavigate }) {
           </div>
           <div className="scrapbook-frame scrapbook-frame--tilt-right">
             <img src="/assets/quotes/i-can-i-will.jfif" alt="I can and I will torn paper sticker" />
+          </div>
+          <div className="scrapbook-frame scrapbook-frame--tilt-left">
+            <img src="/assets/quotes/dream-it.jfif" alt="If you can dream it you can do it pink flower quote" />
+          </div>
+          <div className="scrapbook-frame">
+            <img src="/assets/quotes/lucky-girl.jfif" alt="Lucky Girl park motivation graphic" />
+          </div>
+          <div className="scrapbook-frame scrapbook-frame--tilt-right">
+            <img src="/assets/icons/beyourself.jfif" alt="Be Yourself Frank Ocean card" />
           </div>
         </div>
       </section>

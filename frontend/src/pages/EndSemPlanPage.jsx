@@ -40,6 +40,9 @@ export default function EndSemPlanPage({ onSelectDateAndGoHome }) {
             <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '145px' }}>
               <img src="/assets/icons/heart-dice.jfif" alt="Pink heart dice sticker" />
             </div>
+            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '125px' }}>
+              <img src="/assets/icons/diet-coke.jfif" alt="Pink Diet Coke aesthetic illustration" />
+            </div>
           </div>
         </div>
       </section>

@@ -14,7 +14,7 @@ export default function Hero() {
 
         <div className="hero-typography">
           <span className="hero-eyebrow">End-Semester Study Command</span>
-          <h1 className="hero-title">LOCKED IN</h1>
+          <h1 className="hero-title">Locked In</h1>
           <div className="hero-divider" aria-hidden="true" />
           <p className="hero-meta">December 2026 · End Semester</p>
         </div>
