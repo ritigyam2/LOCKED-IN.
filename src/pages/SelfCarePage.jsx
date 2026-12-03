@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useStudy } from '../context/StudyContext';
 import { formatDateHeading } from '../data/studyData';
+import { SoundManager } from '../utils/SoundManager';
 import ProgressBar from '../components/ProgressBar';
 
 export default function SelfCarePage() {
@@ -25,6 +26,7 @@ export default function SelfCarePage() {
   const pct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
   const shiftDate = (deltaDays) => {
+    SoundManager.playClick();
     const [y, m, d] = viewDate.split('-').map(Number);
     const dt = new Date(y, m - 1, d + deltaDays);
     const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
@@ -39,6 +41,7 @@ export default function SelfCarePage() {
   };
 
   const startRename = (habit) => {
+    SoundManager.playClick();
     setEditingHabitId(habit.id);
     setDraftName(habit.name);
   };
@@ -105,7 +108,10 @@ export default function SelfCarePage() {
                   <button
                     type="button"
                     className="pastel-btn pastel-btn--sage"
-                    onClick={() => setViewDate(todayISO)}
+                    onClick={() => {
+                      SoundManager.playClick();
+                      setViewDate(todayISO);
+                    }}
                   >
                     Today
                   </button>
@@ -139,7 +145,10 @@ export default function SelfCarePage() {
                         <button
                           type="button"
                           className="pastel-btn"
-                          onClick={() => setEditingHabitId(null)}
+                          onClick={() => {
+                            SoundManager.playClick();
+                            setEditingHabitId(null);
+                          }}
                         >
                           Cancel
                         </button>

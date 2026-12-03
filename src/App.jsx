@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { StudyProvider, useStudy } from './context/StudyContext';
+import { SoundManager } from './utils/SoundManager';
 import Navigation from './components/Navigation';
 import CreditsModal from './components/CreditsModal';
 import HomePage from './pages/HomePage';
@@ -13,11 +14,17 @@ function AppShell() {
   const { setSelectedDate, overallProgress } = useStudy();
 
   const handleNavigate = (page) => {
+    if (page !== currentPage) {
+      SoundManager.playNavigate();
+    } else {
+      SoundManager.playClick();
+    }
     setCurrentPage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSelectDateAndGoHome = (dateISO) => {
+    SoundManager.playNavigate();
     setSelectedDate(dateISO);
     setCurrentPage('home');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -54,7 +61,10 @@ function AppShell() {
               type="button"
               className="pastel-btn"
               style={{ padding: '6px 14px', fontSize: '0.76rem' }}
-              onClick={() => setCreditsOpen(true)}
+              onClick={() => {
+                SoundManager.playClick();
+                setCreditsOpen(true);
+              }}
             >
               Image Credits &amp; Attribution
             </button>
@@ -62,7 +72,13 @@ function AppShell() {
         </footer>
       </div>
 
-      <CreditsModal isOpen={creditsOpen} onClose={() => setCreditsOpen(false)} />
+      <CreditsModal
+        isOpen={creditsOpen}
+        onClose={() => {
+          SoundManager.playClick();
+          setCreditsOpen(false);
+        }}
+      />
     </div>
   );
 }

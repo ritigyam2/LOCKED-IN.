@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useStudy } from '../context/StudyContext';
 import { formatMinutes } from '../data/studyData';
+import { SoundManager } from '../utils/SoundManager';
 import ProgressBar from '../components/ProgressBar';
 import StudyTask from '../components/StudyTask';
 
@@ -12,12 +13,14 @@ export default function SubjectProgressPage() {
   const [draftTopics, setDraftTopics] = useState('');
 
   const toggleExpand = (subjectId) => {
+    SoundManager.playClick();
     setExpandedIds((prev) =>
       prev.includes(subjectId) ? prev.filter((id) => id !== subjectId) : [...prev, subjectId]
     );
   };
 
   const startEditing = (unit) => {
+    SoundManager.playClick();
     setEditingUnitId(unit.id);
     setDraftTitle(unit.isPlaceholder ? '' : unit.title);
     setDraftTopics(unit.isPlaceholder ? '' : unit.topics);
@@ -157,7 +160,10 @@ export default function SubjectProgressPage() {
                                   <button
                                     type="button"
                                     className="pastel-btn"
-                                    onClick={() => setEditingUnitId(null)}
+                                    onClick={() => {
+                                      SoundManager.playClick();
+                                      setEditingUnitId(null);
+                                    }}
                                   >
                                     Cancel
                                   </button>

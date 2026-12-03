@@ -1435,6 +1435,87 @@ button {
   }
 }
 
+/* Task 1: Minimal Sound Control in Existing Navigation Cluster */
+.nav-right-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sound-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-rose);
+  background: var(--bg-blush);
+  color: var(--accent-rose-deep);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.sound-toggle-btn:hover {
+  background: #f4d3df;
+}
+
+.sound-toggle-btn--muted {
+  background: var(--bg-cream);
+  border-color: var(--border-cream);
+  color: var(--text-muted);
+}
+
+/* Task 2: Calendar Event Dot & Date Details Modal (Zero layout shift) */
+.cal-event-dot {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-sage-deep);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+}
+
+.legend-swatch--event {
+  background: var(--accent-sage-deep);
+}
+
+.date-modal {
+  max-width: 640px;
+}
+
+.date-modal-section {
+  margin-top: 16px;
+}
+
+.date-events-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.date-event-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid var(--border-rose);
+}
+
+.date-event-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 @keyframes pageFadeIn {
   from {
     opacity: 0;

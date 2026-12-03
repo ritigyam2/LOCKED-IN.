@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useStudy } from '../context/StudyContext';
 import { HIGH_YIELD_HITLIST, formatDateHeading, formatMinutes } from '../data/studyData';
+import { SoundManager } from '../utils/SoundManager';
 
 export default function EndSemPlanPage({ onSelectDateAndGoHome }) {
   const { dailyPlans, unitMap, exams, subjects, todayISO } = useStudy();
@@ -88,7 +89,10 @@ export default function EndSemPlanPage({ onSelectDateAndGoHome }) {
             <button
               key={btn.id}
               type="button"
-              onClick={() => setFilter(btn.id)}
+              onClick={() => {
+                SoundManager.playClick();
+                setFilter(btn.id);
+              }}
               className={`nav-pill ${filter === btn.id ? 'nav-pill--active' : ''}`}
               style={{ borderColor: 'var(--border-rose)' }}
             >

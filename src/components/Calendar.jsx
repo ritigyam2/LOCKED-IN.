@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { useStudy } from '../context/StudyContext';
+import { SoundManager } from '../utils/SoundManager';
+import CalendarDateModal from './CalendarDateModal';
 
 const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
@@ -17,7 +19,8 @@ function SparkleSvg({ className }) {
 }
 
 export default function Calendar() {
-  const { todayISO, selectedDate, setSelectedDate, exams, dailyPlans } = useStudy();
+  const { todayISO, selectedDate, setSelectedDate, exams, dailyPlans, calendarEvents } = useStudy();
+  const [modalDateISO, setModalDateISO] = useState(null);
 
   // Initialize calendar month from today's actual month & year (or selectedDate)
   const initialDate = new Date(todayISO + 'T00:00:00');
@@ -32,6 +35,7 @@ export default function Calendar() {
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
 
   const handlePrevMonth = () => {
+    SoundManager.playClick();
     if (viewMonth === 0) {
       setViewYear((y) => y - 1);
       setViewMonth(11);
@@ -41,6 +45,7 @@ export default function Calendar() {
   };
 
   const handleNextMonth = () => {
+    SoundManager.playClick();
     if (viewMonth === 11) {
       setViewYear((y) => y + 1);
       setViewMonth(0);
@@ -71,6 +76,7 @@ export default function Calendar() {
           type="button"
           className="pastel-btn pastel-btn--sage"
           onClick={() => {
+            SoundManager.playClick();
             const t = new Date(todayISO + 'T00:00:00');
             setViewYear(t.getFullYear());
             setViewMonth(t.getMonth());
@@ -133,6 +139,8 @@ export default function Calendar() {
             const isToday = cell.iso === todayISO;
             const exam = exams.find((e) => e.date === cell.iso);
             const hasPlan = Boolean(dailyPlans[cell.iso]);
+            const dayEvents = calendarEvents[cell.iso] ?? [];
+            const hasEvents = dayEvents.length > 0;
             const isSelected = cell.iso === selectedDate;
 
             const classes = [
@@ -149,10 +157,15 @@ export default function Calendar() {
                 key={cell.iso}
                 type="button"
                 className={classes}
-                onClick={() => setSelectedDate(cell.iso)}
-                aria-label={`${cell.iso}${isToday ? ', Today' : ''}${exam ? `, ${exam.label}` : ''}`}
+                onClick={() => {
+                  SoundManager.playClick();
+                  setSelectedDate(cell.iso);
+                  setModalDateISO(cell.iso);
+                }}
+                aria-label={`${cell.iso}${isToday ? ', Today' : ''}${exam ? `, ${exam.label}` : ''}${hasEvents ? `, ${dayEvents.length} event${dayEvents.length > 1 ? 's' : ''}` : ''}`}
                 aria-pressed={isSelected}
               >
+                {hasEvents && <span className="cal-event-dot" aria-hidden="true" title="Personal event logged" />}
                 <span className="cal-day-num">{cell.day}</span>
                 {exam && <span className="cal-exam-tag">EXAM</span>}
                 {isToday && !exam && <span className="cal-today-tag">TODAY</span>}
@@ -175,8 +188,17 @@ export default function Calendar() {
             <span className="legend-swatch legend-swatch--plan" aria-hidden="true" />
             Scheduled Study Plan
           </span>
+          <span className="cal-legend-item">
+            <span className="legend-swatch legend-swatch--event" aria-hidden="true" />
+            Personal Event
+          </span>
         </div>
       </div>
+
+      <CalendarDateModal
+        dateISO={modalDateISO}
+        onClose={() => setModalDateISO(null)}
+      />
     </section>
   );
 }
