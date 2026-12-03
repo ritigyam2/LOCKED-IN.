@@ -1,0 +1,219 @@
+import React, { useState } from 'react';
+import { useStudy } from '../context/StudyContext';
+import { HIGH_YIELD_HITLIST, formatDateHeading, formatMinutes } from '../data/studyData';
+
+export default function EndSemPlanPage({ onSelectDateAndGoHome }) {
+  const { dailyPlans, unitMap, exams, subjects, todayISO } = useStudy();
+  const [filter, setFilter] = useState('all');
+
+  const orderedDates = Object.keys(dailyPlans).sort();
+
+  const filteredDates = orderedDates.filter((dateISO) => {
+    const entry = dailyPlans[dateISO];
+    const hasExam = exams.some((e) => e.date === dateISO);
+    if (filter === 'pass1') return entry.phase === 'pass1';
+    if (filter === 'pass2') return entry.phase === 'pass2';
+    if (filter === 'exams') return hasExam;
+    return true;
+  });
+
+  return (
+    <div className="page-fade">
+      {/* Header matching Reference 3 & 4 editorial structure */}
+      <section className="editorial-section editorial-section--cream">
+        <div className="master-progress-layout">
+          <div>
+            <span className="section-kicker">Source of Truth: ENDSEM_Study_Plan.pdf</span>
+            <h1 className="section-heading" style={{ fontSize: 'clamp(2.5rem, 4.8vw, 3.8rem)' }}>
+              End-Sem Master Plan <span className="section-script-accent">roadmap</span>
+            </h1>
+            <p className="section-lead">
+              Your complete December 3 – December 20, 2026 strategy. Pass-1 completion and first revision of all 41 units conclude before December 8 midnight; every exam eve is reserved for Pass-2 revision and problem drills.
+            </p>
+          </div>
+
+          <div className="sticker-showcase" style={{ flexDirection: 'row', gap: '14px' }}>
+            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '175px' }}>
+              <img src="/assets/quotes/fail-finals.jfif" alt="Finals motivation sticker" />
+            </div>
+            <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '145px' }}>
+              <img src="/assets/icons/heart-dice.jfif" alt="Pink heart dice sticker" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Operating Rules & Exam Dates Strip */}
+      <section className="editorial-section editorial-section--blush" style={{ paddingTop: '28px', paddingBottom: '28px' }}>
+        <div className="hitlist-grid" style={{ marginTop: 0 }}>
+          <div className="hitlist-card">
+            <span className="section-kicker">Non-Negotiable Daily Protocol</span>
+            <ul style={{ margin: '8px 0 0', paddingLeft: '18px', fontSize: '0.86rem', lineHeight: 1.65, color: 'var(--text-body)' }}>
+              <li><strong>Morning Anchor (1.0h):</strong> Active recall of yesterday’s units before opening new material.</li>
+              <li><strong>Minimum 2.0h/Unit + Practice:</strong> Every unit includes 15–25m solving numericals, proofs, or traces.</li>
+              <li><strong>Night Anchor (1.0h):</strong> Summarize and recall everything studied today before sleeping.</li>
+              <li><strong>Hard Pass-1 Cutoff:</strong> All 41 units + Pass-1 revision done before <strong>Dec 8, 11:59 PM</strong>.</li>
+            </ul>
+          </div>
+
+          <div className="hitlist-card">
+            <span className="section-kicker">Official End-Sem Exam Dates</span>
+            <div className="roadmap-unit-pill-list" style={{ marginTop: '10px' }}>
+              {exams.map((ex) => {
+                const subj = subjects.find((s) => s.id === ex.subjectId);
+                const labelDate = new Date(ex.date + 'T00:00:00').toLocaleDateString('en-US', {
+                  month: 'short',
+                  day: 'numeric',
+                });
+                return (
+                  <span key={ex.id} className="roadmap-unit-chip">
+                    <strong>{labelDate}</strong> · {subj?.shortName} ({subj?.totalUnits}u)
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Chronological Roadmap */}
+      <section className="editorial-section">
+        <div className="plan-filter-bar" role="group" aria-label="Filter study plan days">
+          {[
+            { id: 'all', label: 'All Days (Dec 3 – Dec 20)' },
+            { id: 'pass1', label: 'Phase 1: Syllabus + Pass 1 (Dec 3 – Dec 8)' },
+            { id: 'pass2', label: 'Phase 2: Exams + Pass 2 (Dec 9 – Dec 20)' },
+            { id: 'exams', label: 'Exam Days Only (7)' },
+          ].map((btn) => (
+            <button
+              key={btn.id}
+              type="button"
+              onClick={() => setFilter(btn.id)}
+              className={`nav-pill ${filter === btn.id ? 'nav-pill--active' : ''}`}
+              style={{ borderColor: 'var(--border-rose)' }}
+            >
+              {btn.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="roadmap-timeline">
+          {filteredDates.map((dateISO) => {
+            const entry = dailyPlans[dateISO];
+            const isToday = dateISO === todayISO;
+            const exam = exams.find((e) => e.date === dateISO);
+            const examSubj = exam ? subjects.find((s) => s.id === exam.subjectId) : null;
+            const isDeadline = dateISO === '2026-12-08';
+
+            const cardClass = [
+              'roadmap-day',
+              isToday ? 'roadmap-day--today' : '',
+              exam ? 'roadmap-day--exam' : '',
+              isDeadline && !isToday ? 'roadmap-day--deadline' : '',
+            ]
+              .filter(Boolean)
+              .join(' ');
+
+            return (
+              <article key={dateISO} className={cardClass}>
+                <div className="roadmap-date-col">
+                  <div className="roadmap-date-big">
+                    {new Date(dateISO + 'T00:00:00').toLocaleDateString('en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                    })}
+                  </div>
+                  <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                    {new Date(dateISO + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long' })} ·{' '}
+                    <strong>{entry.totalHours}h</strong>
+                  </div>
+
+                  <div className="roadmap-badges">
+                    {isToday && <span className="mini-tag mini-tag--sage">Today</span>}
+                    {exam && examSubj && <span className="mini-tag">Exam: {examSubj.shortName}</span>}
+                    {isDeadline && <span className="mini-tag mini-tag--butter">Pass-1 Cutoff</span>}
+                  </div>
+
+                  <button
+                    type="button"
+                    className="pastel-btn"
+                    style={{ marginTop: '12px', padding: '7px 14px', fontSize: '0.76rem' }}
+                    onClick={() => onSelectDateAndGoHome(dateISO)}
+                  >
+                    Open in Daily View
+                  </button>
+                </div>
+
+                <div className="roadmap-items">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                    <strong style={{ fontSize: '1.02rem', color: 'var(--text-ink)' }}>
+                      {entry.dayLabel}
+                    </strong>
+                    <span className="mini-tag">{entry.milestone}</span>
+                  </div>
+
+                  <p className="section-lead" style={{ fontSize: '0.86rem' }}>
+                    {entry.summaryNote}
+                  </p>
+
+                  {entry.unitIds.length > 0 && (
+                    <div className="roadmap-unit-pill-list">
+                      {entry.unitIds.map((uid) => {
+                        const unit = unitMap[uid];
+                        if (!unit) return null;
+                        const subj = subjects.find((s) => s.id === unit.subjectId);
+                        return (
+                          <span
+                            key={uid}
+                            className={`roadmap-unit-chip ${unit.completed ? 'roadmap-unit-chip--done' : ''}`}
+                          >
+                            {subj?.shortName} U{unit.unitNumber} ({formatMinutes(unit.estimatedMinutes)})
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {entry.extraTasks.length > 0 && (
+                    <ul style={{ margin: '6px 0 0', paddingLeft: '18px', fontSize: '0.84rem', lineHeight: 1.55, color: 'var(--text-body)' }}>
+                      {entry.extraTasks.map((t) => (
+                        <li key={t.id}>
+                          {t.title} — <strong>{formatMinutes(t.durationMinutes)}</strong>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* High-Yield Question Practice Hit-List from PDF Page 5 */}
+      <section className="editorial-section editorial-section--sage">
+        <span className="section-kicker">From ENDSEM_Study_Plan.pdf · Page 5</span>
+        <h2 className="section-heading">
+          High-Yield Question Practice Hit-List <span className="section-script-accent">must drill</span>
+        </h2>
+        <div className="hitlist-grid">
+          {HIGH_YIELD_HITLIST.map((item) => (
+            <div key={item.subject} className="hitlist-card">
+              <strong style={{ fontFamily: 'var(--font-serif)', fontSize: '1.35rem', color: 'var(--accent-rose-deep)' }}>
+                {item.subject}
+              </strong>
+              <p className="section-lead" style={{ fontSize: '0.85rem', marginTop: '6px' }}>
+                {item.items}
+              </p>
+            </div>
+          ))}
+          <div className="hitlist-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-blush)' }}>
+            <div className="scrapbook-frame" style={{ maxWidth: '210px' }}>
+              <img src="/assets/quotes/nokia-dream.jfif" alt="Your dream came true. Now what? pink Nokia graphic" />
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

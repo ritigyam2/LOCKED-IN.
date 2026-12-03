@@ -1,0 +1,188 @@
+import React, { useState } from 'react';
+import { useStudy } from '../context/StudyContext';
+import { formatMinutes } from '../data/studyData';
+import ProgressBar from '../components/ProgressBar';
+import StudyTask from '../components/StudyTask';
+
+export default function SubjectProgressPage() {
+  const { subjects, overallProgress, toggleUnit, updateUnitDetails } = useStudy();
+  const [expandedIds, setExpandedIds] = useState(['coa', 'daa']);
+  const [editingUnitId, setEditingUnitId] = useState(null);
+  const [draftTitle, setDraftTitle] = useState('');
+  const [draftTopics, setDraftTopics] = useState('');
+
+  const toggleExpand = (subjectId) => {
+    setExpandedIds((prev) =>
+      prev.includes(subjectId) ? prev.filter((id) => id !== subjectId) : [...prev, subjectId]
+    );
+  };
+
+  const startEditing = (unit) => {
+    setEditingUnitId(unit.id);
+    setDraftTitle(unit.isPlaceholder ? '' : unit.title);
+    setDraftTopics(unit.isPlaceholder ? '' : unit.topics);
+  };
+
+  const saveEdit = (unitId) => {
+    updateUnitDetails(unitId, draftTitle, draftTopics);
+    setEditingUnitId(null);
+  };
+
+  return (
+    <div className="page-fade">
+      {/* Editorial Header (Reference 2 & 3 inspired) */}
+      <section className="editorial-section editorial-section--blush">
+        <div className="master-progress-layout">
+          <div>
+            <span className="section-kicker">Master Breakdown · Aggregate {overallProgress.completed} / {overallProgress.total} Units</span>
+            <h1 className="section-heading" style={{ fontSize: 'clamp(2.6rem, 5vw, 4rem)' }}>
+              Subject Progress <span className="section-script-accent">overview</span>
+            </h1>
+            <p className="section-lead" style={{ marginTop: '8px' }}>
+              Seven subjects. One end-sem goal. Ordered by difficulty priority. Click any subject band to expand its units and mark completions — every change updates your homepage immediately.
+            </p>
+            <div style={{ marginTop: '20px', maxWidth: '520px' }}>
+              <ProgressBar
+                percentage={overallProgress.percentage}
+                variant="rose"
+                label={`Overall completion ${overallProgress.percentage}%`}
+              />
+              <div className="master-units-label" style={{ marginTop: '8px' }}>
+                {overallProgress.percentage}% Overall Complete
+              </div>
+            </div>
+          </div>
+
+          <div className="sticker-showcase" style={{ flexDirection: 'row', gap: '14px' }}>
+            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '185px' }}>
+              <img src="/assets/quotes/discipline.jfif" alt="Discipline and Consistency quote" />
+            </div>
+            <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '145px' }}>
+              <img src="/assets/quotes/dream-big.jfif" alt="Dream So Big quote" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Alternating Wide Editorial Subject Bands */}
+      <section className="editorial-section">
+        <div className="subject-editorial-list">
+          {subjects.map((subj) => {
+            const isOpen = expandedIds.includes(subj.id);
+            const examFormatted = subj.exam
+              ? new Date(subj.exam.date + 'T00:00:00').toLocaleDateString('en-US', {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                })
+              : 'TBD';
+
+            return (
+              <article key={subj.id} className={`subject-band subject-band--${subj.tint}`}>
+                <button
+                  type="button"
+                  className="subject-band__header"
+                  onClick={() => toggleExpand(subj.id)}
+                  aria-expanded={isOpen}
+                >
+                  <div>
+                    <span className="mini-tag">{subj.track}</span>
+                    <h2 className="subject-band__name">{subj.name}</h2>
+                    <div className="subject-band__meta">
+                      <span>Code: {subj.code}</span>
+                      <span>Pass-1: {subj.pass1Window}</span>
+                      <span>Pass-2: {subj.pass2Window}</span>
+                      <span>Exam: {examFormatted}</span>
+                    </div>
+                  </div>
+
+                  <div className="subject-band__percent-block">
+                    <div className="subject-band__percent">{subj.percentage}%</div>
+                    <div className="subject-band__count">
+                      {subj.completedUnits} / {subj.totalUnits} Units Completed
+                    </div>
+                  </div>
+
+                  <span className="subject-expand-pill">
+                    {isOpen ? 'Hide Units' : 'Inspect Units'}
+                  </span>
+                </button>
+
+                <div style={{ marginTop: '16px' }}>
+                  <ProgressBar
+                    percentage={subj.percentage}
+                    variant={subj.tint === 'sage' ? 'sage' : 'rose'}
+                    label={`${subj.name} ${subj.percentage}% complete`}
+                  />
+                </div>
+
+                {isOpen && (
+                  <div className="subject-units-drawer">
+                    {subj.units.map((u) => (
+                      <div key={u.id}>
+                        <StudyTask
+                          badge={`Unit ${u.unitNumber}`}
+                          title={`${u.title} — ${u.completed ? 'Completed' : 'Pending'}`}
+                          subtopics={u.topics}
+                          durationMinutes={u.estimatedMinutes}
+                          completed={u.completed}
+                          onToggle={() => toggleUnit(u.id)}
+                        />
+                        {(subj.id === 'analog2' || editingUnitId === u.id) && (
+                          <div style={{ paddingLeft: '10px', marginBottom: '6px' }}>
+                            {editingUnitId === u.id ? (
+                              <div className="unit-edit-box">
+                                <input
+                                  type="text"
+                                  className="pastel-input"
+                                  placeholder={`Unit ${u.unitNumber} title`}
+                                  value={draftTitle}
+                                  onChange={(e) => setDraftTitle(e.target.value)}
+                                />
+                                <input
+                                  type="text"
+                                  className="pastel-input"
+                                  placeholder="Topics covered in this unit..."
+                                  value={draftTopics}
+                                  onChange={(e) => setDraftTopics(e.target.value)}
+                                />
+                                <div style={{ display: 'flex', gap: '8px' }}>
+                                  <button
+                                    type="button"
+                                    className="pastel-btn pastel-btn--sage"
+                                    onClick={() => saveEdit(u.id)}
+                                  >
+                                    Save Unit Details
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="pastel-btn"
+                                    onClick={() => setEditingUnitId(null)}
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                className="icon-action-btn"
+                                onClick={() => startEditing(u)}
+                              >
+                                Edit Analog-2 Unit {u.unitNumber} Syllabus Placeholder
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
