@@ -4,9 +4,15 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
+    "dev:client": "vite",
+    "server": "node server/server.js",
     "build": "vite build",
-    "preview": "vite preview"
+    "start": "node server/server.js",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs",
+    "backup": "node scripts/backup-db.mjs",
+    "restore": "node scripts/restore-db.mjs"
   },
   "dependencies": {
     "react": "^19.0.0",

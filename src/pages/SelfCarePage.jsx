@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStudy } from '../context/StudyContext';
-import { formatDateHeading } from '../data/studyData';
+import { formatDateHeading, addDaysISO } from '../data/studyData';
 import { SoundManager } from '../utils/SoundManager';
 import ProgressBar from '../components/ProgressBar';
 
@@ -27,10 +27,7 @@ export default function SelfCarePage() {
 
   const shiftDate = (deltaDays) => {
     SoundManager.playClick();
-    const [y, m, d] = viewDate.split('-').map(Number);
-    const dt = new Date(y, m - 1, d + deltaDays);
-    const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-    setViewDate(iso);
+    setViewDate((prev) => addDaysISO(prev, deltaDays));
   };
 
   const handleAddHabit = (e) => {

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, useRef } from 'react';
 import {
   SUBJECTS,
   INITIAL_UNITS,
@@ -8,77 +8,89 @@ import {
   getLocalTodayISO,
 } from '../data/studyData';
 import { SoundManager } from '../utils/SoundManager';
-
-const STORAGE_KEY = 'locked-in-study-tracker-v1';
+import { defaultStudyRepository } from '../services/StudyRepository';
+import {
+  deriveDailyPlanDetails,
+  deriveOverallProgress,
+  deriveSubjects,
+  deriveUnits,
+} from '../domain/progress';
+import { logStructuredError } from '../shared/logger';
 
 const StudyContext = createContext(null);
 
-function loadPersistedState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
-}
-
-export function StudyProvider({ children }) {
-  const persisted = useMemo(() => loadPersistedState(), []);
+export function StudyProvider({ children, repository = defaultStudyRepository }) {
+  const initialSnapshot = useMemo(() => repository.loadLocalSnapshot(), [repository]);
+  const hasMutatedLocallyRef = useRef(false);
 
   const [completedUnitIds, setCompletedUnitIds] = useState(
-    () => persisted?.completedUnitIds ?? []
+    () => initialSnapshot.completedUnitIds ?? []
   );
   const [extraTaskCompletions, setExtraTaskCompletions] = useState(
-    () => persisted?.extraTaskCompletions ?? {}
+    () => initialSnapshot.extraTaskCompletions ?? {}
   );
   const [customUnitMeta, setCustomUnitMeta] = useState(
-    () => persisted?.customUnitMeta ?? {}
+    () => initialSnapshot.customUnitMeta ?? {}
   );
   const [customScheduleTasks, setCustomScheduleTasks] = useState(
-    () => persisted?.customScheduleTasks ?? {}
+    () => initialSnapshot.customScheduleTasks ?? {}
   );
   const [habits, setHabits] = useState(
-    () => persisted?.habits ?? INITIAL_HABITS
+    () => initialSnapshot.habits ?? INITIAL_HABITS
   );
   const [habitLog, setHabitLog] = useState(
-    () => persisted?.habitLog ?? {}
+    () => initialSnapshot.habitLog ?? {}
   );
   const [calendarEvents, setCalendarEvents] = useState(
-    () => persisted?.calendarEvents ?? {}
+    () => initialSnapshot.calendarEvents ?? {}
   );
   const [soundEnabled, setSoundEnabled] = useState(
-    () => (persisted?.soundEnabled !== undefined ? Boolean(persisted.soundEnabled) : true)
+    () => (initialSnapshot.soundEnabled !== undefined ? Boolean(initialSnapshot.soundEnabled) : true)
   );
 
   const todayISO = getLocalTodayISO();
   const [selectedDate, setSelectedDate] = useState(todayISO);
+
+  // Background hydration from backend SQLite on startup (no UI flicker)
+  useEffect(() => {
+    let active = true;
+    repository.syncWithServer(initialSnapshot, (serverState) => {
+      if (!active || hasMutatedLocallyRef.current) return;
+      setCompletedUnitIds(serverState.completedUnitIds ?? []);
+      setExtraTaskCompletions(serverState.extraTaskCompletions ?? {});
+      setCustomUnitMeta(serverState.customUnitMeta ?? {});
+      setCustomScheduleTasks(serverState.customScheduleTasks ?? {});
+      setHabits(serverState.habits ?? INITIAL_HABITS);
+      setHabitLog(serverState.habitLog ?? {});
+      setCalendarEvents(serverState.calendarEvents ?? {});
+      setSoundEnabled(
+        serverState.soundEnabled !== undefined ? Boolean(serverState.soundEnabled) : true
+      );
+    });
+    return () => {
+      active = false;
+    };
+  }, [repository, initialSnapshot]);
 
   // Sync SoundManager enabled flag
   useEffect(() => {
     SoundManager.setEnabled(soundEnabled);
   }, [soundEnabled]);
 
-  // Persist everything automatically to localStorage
+  // Keep local repository cache synchronized on every state update
   useEffect(() => {
-    try {
-      localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify({
-          completedUnitIds,
-          extraTaskCompletions,
-          customUnitMeta,
-          customScheduleTasks,
-          habits,
-          habitLog,
-          calendarEvents,
-          soundEnabled,
-        })
-      );
-    } catch {
-      // Ignore storage quota issues gracefully
-    }
+    repository.saveLocalSnapshot({
+      completedUnitIds,
+      extraTaskCompletions,
+      customUnitMeta,
+      customScheduleTasks,
+      habits,
+      habitLog,
+      calendarEvents,
+      soundEnabled,
+    });
   }, [
+    repository,
     completedUnitIds,
     extraTaskCompletions,
     customUnitMeta,
@@ -89,20 +101,11 @@ export function StudyProvider({ children }) {
     soundEnabled,
   ]);
 
-  // Derived units with completion & custom titles merged
-  const units = useMemo(() => {
-    const doneSet = new Set(completedUnitIds);
-    return INITIAL_UNITS.map((u) => {
-      const override = customUnitMeta[u.id];
-      return {
-        ...u,
-        title: override?.title ?? u.title,
-        topics: override?.topics ?? u.topics,
-        isPlaceholder: override?.title ? false : Boolean(u.isPlaceholder),
-        completed: doneSet.has(u.id),
-      };
-    });
-  }, [completedUnitIds, customUnitMeta]);
+  // Derived units, subjects, and overall progress (single canonical source = completedUnitIds)
+  const units = useMemo(
+    () => deriveUnits(INITIAL_UNITS, completedUnitIds, customUnitMeta),
+    [completedUnitIds, customUnitMeta]
+  );
 
   const unitMap = useMemo(() => {
     const map = {};
@@ -110,46 +113,46 @@ export function StudyProvider({ children }) {
     return map;
   }, [units]);
 
-  // Derived subjects with dynamically calculated unit counts & percentage
-  const subjects = useMemo(() => {
-    return SUBJECTS.map((subj) => {
-      const subjUnits = units.filter((u) => u.subjectId === subj.id);
-      const completedCount = subjUnits.filter((u) => u.completed).length;
-      const totalCount = subjUnits.length;
-      const percentage = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
-      const exam = EXAMS.find((e) => e.subjectId === subj.id);
-      return {
-        ...subj,
-        units: subjUnits,
-        completedUnits: completedCount,
-        totalUnits: totalCount,
-        percentage,
-        exam,
-      };
+  const subjects = useMemo(
+    () => deriveSubjects(SUBJECTS, units, EXAMS),
+    [units]
+  );
+
+  const overallProgress = useMemo(
+    () => deriveOverallProgress(units),
+    [units]
+  );
+
+  const getDailyPlanDetails = (dateISO) =>
+    deriveDailyPlanDetails({
+      dateISO,
+      dailyPlans: DAILY_PLANS,
+      unitMap,
+      extraTaskCompletions,
+      customScheduleTasks,
+      exams: EXAMS,
     });
-  }, [units]);
 
-  // Overall syllabus progress calculated dynamically from units
-  const overallProgress = useMemo(() => {
-    const total = units.length;
-    const completed = units.filter((u) => u.completed).length;
-    const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
-    return { completed, total, percentage };
-  }, [units]);
-
-  // Actions
+  // Actions (idempotent boolean transitions + repository persistence + sound priority)
   const toggleSound = () => {
-    setSoundEnabled((prev) => {
-      const next = !prev;
-      SoundManager.setEnabled(next);
-      if (next) SoundManager.playClick();
-      return next;
-    });
+    hasMutatedLocallyRef.current = true;
+    const next = !soundEnabled;
+    SoundManager.setEnabled(next);
+    if (next) SoundManager.playClick();
+    setSoundEnabled(next);
+    try {
+      repository.setSoundPreference(next);
+    } catch (err) {
+      logStructuredError('context.toggleSound', err);
+    }
   };
 
   const toggleUnit = (unitId) => {
+    hasMutatedLocallyRef.current = true;
     const isCurrentlyCompleted = completedUnitIds.includes(unitId);
-    if (isCurrentlyCompleted) {
+    const nextCompleted = !isCurrentlyCompleted;
+
+    if (!nextCompleted) {
       SoundManager.playTaskUncheck();
     } else {
       const targetUnit = unitMap[unitId];
@@ -161,7 +164,6 @@ export function StudyProvider({ children }) {
         targetSubject.completedUnits < targetSubject.totalUnits &&
         targetSubject.completedUnits + 1 === targetSubject.totalUnits;
 
-      // Check if completing this unit completes the currently selected day (or today's plan)
       const checkDateComplete = (dateKey) => {
         const d = getDailyPlanDetails(dateKey);
         return (
@@ -184,14 +186,25 @@ export function StudyProvider({ children }) {
       }
     }
 
-    setCompletedUnitIds((prev) =>
-      prev.includes(unitId) ? prev.filter((id) => id !== unitId) : [...prev, unitId]
-    );
+    setCompletedUnitIds((prev) => {
+      const exists = prev.includes(unitId);
+      if (nextCompleted && !exists) return [...prev, unitId];
+      if (!nextCompleted && exists) return prev.filter((id) => id !== unitId);
+      return prev;
+    });
+
+    try {
+      repository.setUnitCompletion(unitId, nextCompleted);
+    } catch (err) {
+      logStructuredError('context.toggleUnit', err, { unitId });
+    }
   };
 
   const toggleExtraTask = (taskId) => {
-    const isCurrentlyCompleted = Boolean(extraTaskCompletions[taskId]);
-    if (isCurrentlyCompleted) {
+    hasMutatedLocallyRef.current = true;
+    const nextCompleted = !extraTaskCompletions[taskId];
+
+    if (!nextCompleted) {
       SoundManager.playTaskUncheck();
     } else {
       const d = getDailyPlanDetails(selectedDate);
@@ -209,41 +222,58 @@ export function StudyProvider({ children }) {
 
     setExtraTaskCompletions((prev) => ({
       ...prev,
-      [taskId]: !prev[taskId],
+      [taskId]: nextCompleted,
     }));
+
+    try {
+      repository.setExtraTaskCompletion(taskId, nextCompleted);
+    } catch (err) {
+      logStructuredError('context.toggleExtraTask', err, { taskId });
+    }
   };
 
   const updateUnitDetails = (unitId, title, topics) => {
+    hasMutatedLocallyRef.current = true;
     SoundManager.playClick();
-    setCustomUnitMeta((prev) => ({
-      ...prev,
-      [unitId]: {
-        title: title.trim() || prev[unitId]?.title,
-        topics: topics.trim() || prev[unitId]?.topics,
-      },
-    }));
+    const fallbackTitle = customUnitMeta[unitId]?.title || unitMap[unitId]?.title || '';
+    const fallbackTopics = customUnitMeta[unitId]?.topics || unitMap[unitId]?.topics || '';
+    const nextTitle = (title ?? '').trim() || fallbackTitle;
+    const nextTopics = (topics ?? '').trim() || fallbackTopics;
+
+    try {
+      const clean = repository.updateUnitMeta(unitId, nextTitle, nextTopics);
+      setCustomUnitMeta((prev) => ({
+        ...prev,
+        [unitId]: clean,
+      }));
+    } catch (err) {
+      logStructuredError('context.updateUnitDetails', err, { unitId });
+    }
   };
 
   const addCustomDateTask = (dateISO, title, durationMinutes) => {
-    if (!title.trim()) return;
-    SoundManager.playItemAdded();
-    const newTask = {
-      id: `custom-${dateISO}-${Date.now()}`,
-      title: title.trim(),
-      durationMinutes: Number(durationMinutes) || 60,
-      completed: false,
-    };
-    setCustomScheduleTasks((prev) => ({
-      ...prev,
-      [dateISO]: [...(prev[dateISO] ?? []), newTask],
-    }));
+    if (!title || !title.trim()) return;
+    hasMutatedLocallyRef.current = true;
+    try {
+      const record = repository.addCustomTask(dateISO, title, durationMinutes);
+      SoundManager.playItemAdded();
+      setCustomScheduleTasks((prev) => ({
+        ...prev,
+        [dateISO]: [...(prev[dateISO] ?? []), record],
+      }));
+    } catch (err) {
+      logStructuredError('context.addCustomDateTask', err, { dateISO });
+    }
   };
 
   const toggleCustomDateTask = (dateISO, taskId) => {
+    hasMutatedLocallyRef.current = true;
     const list = customScheduleTasks[dateISO] ?? [];
     const target = list.find((t) => t.id === taskId);
-    const isCurrentlyCompleted = Boolean(target?.completed);
-    if (isCurrentlyCompleted) {
+    if (!target) return;
+    const nextCompleted = !target.completed;
+
+    if (!nextCompleted) {
       SoundManager.playTaskUncheck();
     } else {
       const d = getDailyPlanDetails(dateISO);
@@ -261,48 +291,66 @@ export function StudyProvider({ children }) {
     setCustomScheduleTasks((prev) => ({
       ...prev,
       [dateISO]: (prev[dateISO] ?? []).map((t) =>
-        t.id === taskId ? { ...t, completed: !t.completed } : t
+        t.id === taskId ? { ...t, completed: nextCompleted } : t
       ),
     }));
+
+    try {
+      repository.setCustomTaskCompletion(taskId, nextCompleted);
+    } catch (err) {
+      logStructuredError('context.toggleCustomDateTask', err, { taskId });
+    }
   };
 
   const deleteCustomDateTask = (dateISO, taskId) => {
+    hasMutatedLocallyRef.current = true;
     SoundManager.playTaskUncheck();
     setCustomScheduleTasks((prev) => ({
       ...prev,
       [dateISO]: (prev[dateISO] ?? []).filter((t) => t.id !== taskId),
     }));
+    try {
+      repository.deleteCustomTask(taskId);
+    } catch (err) {
+      logStructuredError('context.deleteCustomDateTask', err, { taskId });
+    }
   };
 
-  // Calendar Personal Events (persisted by dateISO)
+  // Calendar Personal Events
   const addCalendarEvent = (dateISO, title, note = '') => {
-    if (!title.trim()) return;
-    SoundManager.playItemAdded();
-    const newEvent = {
-      id: `ev-${dateISO}-${Date.now()}`,
-      title: title.trim(),
-      note: note.trim(),
-    };
-    setCalendarEvents((prev) => ({
-      ...prev,
-      [dateISO]: [...(prev[dateISO] ?? []), newEvent],
-    }));
+    if (!title || !title.trim()) return;
+    hasMutatedLocallyRef.current = true;
+    try {
+      const record = repository.addCalendarEvent(dateISO, title, note);
+      SoundManager.playItemAdded();
+      setCalendarEvents((prev) => ({
+        ...prev,
+        [dateISO]: [...(prev[dateISO] ?? []), record],
+      }));
+    } catch (err) {
+      logStructuredError('context.addCalendarEvent', err, { dateISO });
+    }
   };
 
   const updateCalendarEvent = (dateISO, eventId, title, note = '') => {
-    if (!title.trim()) return;
-    SoundManager.playClick();
-    setCalendarEvents((prev) => ({
-      ...prev,
-      [dateISO]: (prev[dateISO] ?? []).map((ev) =>
-        ev.id === eventId
-          ? { ...ev, title: title.trim(), note: note.trim() }
-          : ev
-      ),
-    }));
+    if (!title || !title.trim()) return;
+    hasMutatedLocallyRef.current = true;
+    try {
+      const updated = repository.updateCalendarEvent(dateISO, eventId, title, note);
+      SoundManager.playClick();
+      setCalendarEvents((prev) => ({
+        ...prev,
+        [dateISO]: (prev[dateISO] ?? []).map((ev) =>
+          ev.id === eventId ? updated : ev
+        ),
+      }));
+    } catch (err) {
+      logStructuredError('context.updateCalendarEvent', err, { eventId });
+    }
   };
 
   const deleteCalendarEvent = (dateISO, eventId) => {
+    hasMutatedLocallyRef.current = true;
     SoundManager.playTaskUncheck();
     setCalendarEvents((prev) => {
       const nextList = (prev[dateISO] ?? []).filter((ev) => ev.id !== eventId);
@@ -314,13 +362,20 @@ export function StudyProvider({ children }) {
       }
       return next;
     });
+    try {
+      repository.deleteCalendarEvent(eventId);
+    } catch (err) {
+      logStructuredError('context.deleteCalendarEvent', err, { eventId });
+    }
   };
 
   // Self-care actions (keyed per date so new days automatically begin fresh)
   const toggleHabit = (dateISO, habitId) => {
+    hasMutatedLocallyRef.current = true;
     const dayRecord = habitLog[dateISO] ?? {};
-    const isCurrentlyCompleted = Boolean(dayRecord[habitId]);
-    if (isCurrentlyCompleted) {
+    const nextCompleted = !dayRecord[habitId];
+
+    if (!nextCompleted) {
       SoundManager.playTaskUncheck();
     } else {
       const completedBefore = habits.filter((h) => Boolean(dayRecord[h.id])).length;
@@ -341,69 +396,53 @@ export function StudyProvider({ children }) {
         ...prev,
         [dateISO]: {
           ...prevDayRecord,
-          [habitId]: !prevDayRecord[habitId],
+          [habitId]: nextCompleted,
         },
       };
     });
+
+    try {
+      repository.setHabitCompletion(dateISO, habitId, nextCompleted);
+    } catch (err) {
+      logStructuredError('context.toggleHabit', err, { dateISO, habitId });
+    }
   };
 
   const addHabit = (name) => {
-    if (!name.trim()) return;
-    SoundManager.playItemAdded();
-    setHabits((prev) => [
-      ...prev,
-      { id: `habit-${Date.now()}`, name: name.trim() },
-    ]);
+    if (!name || !name.trim()) return;
+    hasMutatedLocallyRef.current = true;
+    try {
+      const clean = repository.addHabit(name);
+      SoundManager.playItemAdded();
+      setHabits((prev) => [...prev, clean]);
+    } catch (err) {
+      logStructuredError('context.addHabit', err);
+    }
   };
 
   const renameHabit = (habitId, newName) => {
-    if (!newName.trim()) return;
-    SoundManager.playClick();
-    setHabits((prev) =>
-      prev.map((h) => (h.id === habitId ? { ...h, name: newName.trim() } : h))
-    );
+    if (!newName || !newName.trim()) return;
+    hasMutatedLocallyRef.current = true;
+    try {
+      const clean = repository.renameHabit(habitId, newName);
+      SoundManager.playClick();
+      setHabits((prev) =>
+        prev.map((h) => (h.id === habitId ? { ...h, name: clean.name } : h))
+      );
+    } catch (err) {
+      logStructuredError('context.renameHabit', err, { habitId });
+    }
   };
 
   const deleteHabit = (habitId) => {
+    hasMutatedLocallyRef.current = true;
     SoundManager.playTaskUncheck();
     setHabits((prev) => prev.filter((h) => h.id !== habitId));
-  };
-
-  const getDailyPlanDetails = (dateISO) => {
-    const plan = DAILY_PLANS[dateISO] ?? null;
-    const planUnits = plan ? plan.unitIds.map((id) => unitMap[id]).filter(Boolean) : [];
-    const extraTasks = plan
-      ? plan.extraTasks.map((t) => ({
-          ...t,
-          completed: Boolean(extraTaskCompletions[t.id]),
-        }))
-      : [];
-    const customTasks = customScheduleTasks[dateISO] ?? [];
-    const exam = EXAMS.find((e) => e.date === dateISO) ?? null;
-
-    // Totals for summary
-    const allTasksCount = planUnits.length + extraTasks.length + customTasks.length;
-    const completedCount =
-      planUnits.filter((u) => u.completed).length +
-      extraTasks.filter((t) => t.completed).length +
-      customTasks.filter((t) => t.completed).length;
-    const totalMinutes =
-      planUnits.reduce((sum, u) => sum + u.estimatedMinutes, 0) +
-      extraTasks.reduce((sum, t) => sum + t.durationMinutes, 0) +
-      customTasks.reduce((sum, t) => sum + t.durationMinutes, 0);
-
-    return {
-      dateISO,
-      plan,
-      planUnits,
-      extraTasks,
-      customTasks,
-      exam,
-      allTasksCount,
-      completedCount,
-      remainingCount: Math.max(0, allTasksCount - completedCount),
-      totalMinutes,
-    };
+    try {
+      repository.deleteHabit(habitId);
+    } catch (err) {
+      logStructuredError('context.deleteHabit', err, { habitId });
+    }
   };
 
   const value = {

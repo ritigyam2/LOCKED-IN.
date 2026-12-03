@@ -807,6 +807,22 @@ export const INITIAL_HABITS = [
   { id: 'habit-dopamine', name: 'Morning Dopamine-Free Time' },
 ];
 
+import {
+  getLocalTodayISO,
+  formatDateHeading,
+  formatShortDate,
+  formatShortDateWithYear,
+  addDaysISO,
+} from '../utils/dateUtils.js';
+
+export {
+  getLocalTodayISO,
+  formatDateHeading,
+  formatShortDate,
+  formatShortDateWithYear,
+  addDaysISO,
+};
+
 export function formatMinutes(mins) {
   if (!mins) return '0m';
   const h = Math.floor(mins / 60);
@@ -814,24 +830,4 @@ export function formatMinutes(mins) {
   if (h === 0) return `${m}m`;
   if (m === 0) return `${h}h`;
   return `${h}h ${m}m`;
-}
-
-export function getLocalTodayISO() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-export function formatDateHeading(iso) {
-  if (!iso) return '';
-  const [y, m, d] = iso.split('-').map(Number);
-  const dateObj = new Date(y, m - 1, d);
-  return dateObj.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  });
 }

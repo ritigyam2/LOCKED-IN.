@@ -12,3 +12,9 @@ Thumbs.db
 .idea/
 .env
 .env.*
+!.env.example
+
+# Local SQLite database and backup files
+server/data/*.db*
+server/data/*.sqlite*
+backups/
