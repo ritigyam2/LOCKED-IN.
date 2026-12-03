@@ -18,26 +18,84 @@ class SoundManagerClass {
   constructor() {
     this.enabled = true;
     this.ctx = null;
+    this.rawArrays = new Map();
     this.buffers = new Map();
     this.htmlAudioCache = new Map();
-    this.loadingStarted = false;
+    this.prefetchStarted = false;
+    this.decodeStarted = false;
     this.lastPlayedAt = 0;
     this.lastPriority = 0;
     this.lastKeyTime = new Map();
     this.activeSource = null;
+    this.activeSourcePriority = 0;
 
     if (typeof window !== 'undefined') {
+      this._prefetchAssets();
       this._bindUnlock();
+    }
+  }
+
+  _prefetchAssets() {
+    if (this.prefetchStarted || typeof window === 'undefined') return;
+    this.prefetchStarted = true;
+
+    Object.entries(SOUND_FILES).forEach(([key, meta]) => {
+      try {
+        const audio = new Audio(meta.url);
+        audio.preload = 'auto';
+        audio.volume = meta.volume;
+        this.htmlAudioCache.set(key, audio);
+      } catch {
+        // Ignore gracefully
+      }
+
+      if (typeof fetch === 'function') {
+        fetch(meta.url)
+          .then((r) => (r.ok ? r.arrayBuffer() : null))
+          .then((buf) => {
+            if (!buf) return;
+            this.rawArrays.set(key, buf);
+            if (this.ctx) {
+              this._decodeEntry(key, buf);
+            }
+          })
+          .catch(() => {
+            // HTMLAudio fallback handles playback if fetch fails
+          });
+      }
+    });
+  }
+
+  _decodeEntry(key, buf) {
+    if (!this.ctx || this.buffers.has(key)) return;
+    try {
+      // Slice so the cached ArrayBuffer remains reusable if needed
+      this.ctx
+        .decodeAudioData(buf.slice(0))
+        .then((decoded) => {
+          if (decoded) this.buffers.set(key, decoded);
+        })
+        .catch(() => {});
+    } catch {
+      // Ignore decode failure silently
+    }
+  }
+
+  _decodeAllBuffered() {
+    if (this.decodeStarted || !this.ctx) return;
+    this.decodeStarted = true;
+    for (const [key, buf] of this.rawArrays.entries()) {
+      this._decodeEntry(key, buf);
     }
   }
 
   _bindUnlock() {
     const unlock = () => {
-      this._ensureContext();
-      this._preloadAll();
-      if (this.ctx && this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
+      const ctx = this._ensureContext();
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
       }
+      this._decodeAllBuffered();
     };
     window.addEventListener('pointerdown', unlock, { passive: true, once: true });
     window.addEventListener('keydown', unlock, { passive: true, once: true });
@@ -54,36 +112,6 @@ class SoundManagerClass {
       }
     }
     return this.ctx;
-  }
-
-  _preloadAll() {
-    if (this.loadingStarted || typeof window === 'undefined') return;
-    this.loadingStarted = true;
-
-    Object.entries(SOUND_FILES).forEach(([key, meta]) => {
-      // Preload lightweight HTMLAudio fallback
-      try {
-        const audio = new Audio(meta.url);
-        audio.preload = 'auto';
-        audio.volume = meta.volume;
-        this.htmlAudioCache.set(key, audio);
-      } catch {
-        // Ignore gracefully
-      }
-
-      // Decode into WebAudio buffer for instant zero-gap playback
-      if (this.ctx && typeof fetch === 'function') {
-        fetch(meta.url)
-          .then((r) => (r.ok ? r.arrayBuffer() : null))
-          .then((buf) => (buf && this.ctx ? this.ctx.decodeAudioData(buf) : null))
-          .then((decoded) => {
-            if (decoded) this.buffers.set(key, decoded);
-          })
-          .catch(() => {
-            // HTMLAudio fallback handles playback if decode fails
-          });
-      }
-    });
   }
 
   setEnabled(value) {
@@ -116,15 +144,16 @@ class SoundManagerClass {
     this.lastPriority = meta.priority;
 
     const ctx = this._ensureContext();
-    if (!this.loadingStarted) this._preloadAll();
+    if (!this.prefetchStarted) this._prefetchAssets();
+    this._decodeAllBuffered();
 
     if (ctx && this.buffers.has(key)) {
       if (ctx.state === 'suspended') {
         ctx.resume().catch(() => {});
       }
       try {
-        // Stop overlapping micro-click if rapid-tapping lower-priority clicks
-        if (meta.priority <= 20 && this.activeSource) {
+        // Only stop an active lower-priority micro-click so achievement chimes decay naturally
+        if (meta.priority <= 20 && this.activeSource && this.activeSourcePriority <= 20) {
           try {
             this.activeSource.stop();
           } catch {
@@ -139,8 +168,12 @@ class SoundManagerClass {
         gain.connect(ctx.destination);
         source.start(0);
         this.activeSource = source;
+        this.activeSourcePriority = meta.priority;
         source.onended = () => {
-          if (this.activeSource === source) this.activeSource = null;
+          if (this.activeSource === source) {
+            this.activeSource = null;
+            this.activeSourcePriority = 0;
+          }
         };
         return;
       } catch {
@@ -148,7 +181,7 @@ class SoundManagerClass {
       }
     }
 
-    // HTMLAudio fallback (for the very first click before buffer decode completes)
+    // Immediate HTMLAudio fallback (for the very first click while WebAudio decodes)
     try {
       const cached = this.htmlAudioCache.get(key);
       const audio = cached ? cached.cloneNode() : new Audio(meta.url);

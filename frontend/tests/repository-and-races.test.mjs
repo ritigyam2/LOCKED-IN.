@@ -108,6 +108,22 @@ test('StudyRepository offline queue survives outage and reconciles race-free whe
     assert.equal(finalState.calendarEvents['2026-12-14'].length, 1);
     assert.equal(finalState.calendarEvents['2026-12-14'][0].title, 'Mock Viva Final');
     assert.equal(finalState.habitLog['2026-12-03']['habit-water'], true);
+
+    // Phase 3: Fresh browser with empty localStorage hydrates authoritatively from SQLite
+    const freshStorage = createMemoryStorage();
+    const freshRepo = new StudyRepository({
+      storage: freshStorage,
+      fetcher: fetch,
+      apiBase: `http://127.0.0.1:${port}/api`,
+    });
+    const localInit = freshRepo.loadLocalSnapshot();
+    let hydratedSnap = null;
+    await freshRepo.syncWithServer(localInit, (s) => {
+      hydratedSnap = s;
+    });
+    assert.ok(hydratedSnap.completedUnitIds.includes('coa-u1'));
+    assert.equal(hydratedSnap.calendarEvents['2026-12-14'][0].title, 'Mock Viva Final');
+    assert.equal(freshRepo.loadLocalSnapshot().syncedToServer, true);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     store.close();

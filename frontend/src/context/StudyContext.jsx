@@ -55,7 +55,7 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
   useEffect(() => {
     let active = true;
     repository.syncWithServer(initialSnapshot, (serverState) => {
-      if (!active || hasMutatedLocallyRef.current) return;
+      if (!active) return;
       setCompletedUnitIds(serverState.completedUnitIds ?? []);
       setExtraTaskCompletions(serverState.extraTaskCompletions ?? {});
       setCustomUnitMeta(serverState.customUnitMeta ?? {});

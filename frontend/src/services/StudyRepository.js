@@ -76,6 +76,7 @@ export class StudyRepository {
     this.apiBase = apiBase;
     this.opChain = Promise.resolve();
     this.onlineBound = false;
+    this.syncedToServer = false;
   }
 
   // Synchronous initial state load (with safe v1 -> v2 migration & corruption backup)
@@ -96,9 +97,11 @@ export class StudyRepository {
     if (v2Read.ok && v2Read.value) {
       const cleanV2 = sanitizeLegacyState(v2Read.value, KNOWN_UNIT_IDS, KNOWN_EXTRA_TASK_IDS);
       if (cleanV2) {
+        this.syncedToServer = Boolean(v2Read.value.syncedToServer);
         return {
           ...cleanV2,
           habits: cleanV2.habits || INITIAL_HABITS,
+          syncedToServer: this.syncedToServer,
         };
       }
     }
@@ -142,8 +145,12 @@ export class StudyRepository {
 
   saveLocalSnapshot(snapshot) {
     if (!this.storage) return;
+    if (snapshot?.syncedToServer) {
+      this.syncedToServer = true;
+    }
     safeWriteJson(this.storage, CACHE_STORAGE_KEY_V2, {
       ...snapshot,
+      syncedToServer: this.syncedToServer,
       schemaVersion: CURRENT_SCHEMA_VERSION,
     });
   }
@@ -247,33 +254,45 @@ export class StudyRepository {
       });
     }
 
+    const hasUserActivity = (snap) =>
+      snap &&
+      ((snap.completedUnitIds?.length ?? 0) > 0 ||
+        Object.keys(snap.extraTaskCompletions || {}).length > 0 ||
+        Object.keys(snap.customUnitMeta || {}).length > 0 ||
+        Object.keys(snap.customScheduleTasks || {}).length > 0 ||
+        Object.keys(snap.habitLog || {}).length > 0 ||
+        Object.keys(snap.calendarEvents || {}).length > 0 ||
+        snap.soundEnabled === false);
+
     try {
-      // 1. Flush any offline operations queued in a previous session first
+      // 1. Wait for any local in-flight opChain and flush queued offline writes first
+      await this.opChain;
       await this.flushPendingOps();
 
-      // 2. Determine if local snapshot has user data worth migrating idempotently
-      const hasLocalData =
-        localSnapshot.completedUnitIds.length > 0 ||
-        Object.keys(localSnapshot.extraTaskCompletions).length > 0 ||
-        Object.keys(localSnapshot.customUnitMeta).length > 0 ||
-        Object.keys(localSnapshot.customScheduleTasks).length > 0 ||
-        Object.keys(localSnapshot.habitLog).length > 0 ||
-        Object.keys(localSnapshot.calendarEvents).length > 0 ||
-        localSnapshot.soundEnabled === false;
+      // 2. Fetch canonical server state
+      let serverState = await this._request('GET', '/state');
 
-      if (hasLocalData) {
+      // 3. Migrate local data into SQLite if server is still untouched OR local data was never synced
+      const localHasData = hasUserActivity(localSnapshot);
+      const serverHasData = hasUserActivity(serverState);
+
+      if (localHasData && (!serverHasData || !localSnapshot.syncedToServer)) {
+        const migKey = !serverHasData
+          ? `local_to_sqlite_${Date.now()}`
+          : 'client_local_v1_to_sqlite_v2';
         await this._request('POST', '/migrate', {
-          migrationKey: 'client_local_v1_to_sqlite_v2',
+          migrationKey: migKey,
           payload: localSnapshot,
         });
+        serverState = await this._request('GET', '/state');
       }
 
-      // 3. Fetch canonical state from SQLite
-      const serverState = await this._request('GET', '/state');
-      if (serverState && typeof serverState === 'object') {
-        this.saveLocalSnapshot(serverState);
+      // 4. Only hydrate UI if no new local ops are still waiting to flush
+      if (serverState && typeof serverState === 'object' && this._getPendingOps().length === 0) {
+        const hydrated = { ...serverState, syncedToServer: true };
+        this.saveLocalSnapshot(hydrated);
         if (typeof onHydrate === 'function') {
-          onHydrate(serverState);
+          onHydrate(hydrated);
         }
       }
     } catch (err) {
