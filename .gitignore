@@ -3,6 +3,7 @@ node_modules/
 
 # Production build output
 dist/
+frontend/dist/
 
 # Logs and local editor files
 *.log
@@ -13,8 +14,11 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+!backend/.env.example
 
 # Local SQLite database and backup files
+backend/data/*.db*
+backend/data/*.sqlite*
 server/data/*.db*
 server/data/*.sqlite*
 backups/

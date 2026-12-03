@@ -1,0 +1,452 @@
+// Single Data Access / Repository Layer for LOCKED IN.
+// Hides storage implementation details (SQLite API + offline localStorage cache + pending-write queue + v1->v2 migration)
+// from UI components.
+
+import { INITIAL_UNITS, INITIAL_HABITS, DAILY_PLANS } from '../data/studyData.js';
+import {
+  CURRENT_SCHEMA_VERSION,
+  assertValidBoolean,
+  assertValidDate,
+  assertValidId,
+  createStableId,
+  sanitizeLegacyState,
+  sanitizeString,
+  validateCustomTaskPayload,
+  validateEventPayload,
+  validateHabitPayload,
+} from '../../../shared/validation.js';
+import { ErrorCategory, logEvent, logStructuredError } from '../../../shared/logger.js';
+
+export const LEGACY_STORAGE_KEY_V1 = 'locked-in-study-tracker-v1';
+export const CACHE_STORAGE_KEY_V2 = 'locked-in-study-tracker-v2';
+export const PENDING_OPS_KEY_V2 = 'locked-in-pending-ops-v2';
+export const CORRUPT_BACKUP_KEY = 'locked-in-study-tracker-corrupt-backup';
+
+const KNOWN_UNIT_IDS = new Set(INITIAL_UNITS.map((u) => u.id));
+const KNOWN_EXTRA_TASK_IDS = new Set(
+  Object.values(DAILY_PLANS).flatMap((p) => p.extraTasks.map((t) => t.id))
+);
+
+function getDefaultSnapshot() {
+  return {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    completedUnitIds: [],
+    extraTaskCompletions: {},
+    customUnitMeta: {},
+    customScheduleTasks: {},
+    habits: INITIAL_HABITS,
+    habitLog: {},
+    calendarEvents: {},
+    soundEnabled: true,
+  };
+}
+
+function safeReadJson(storage, key) {
+  try {
+    const raw = storage.getItem(key);
+    if (!raw) return { ok: true, value: null };
+    return { ok: true, value: JSON.parse(raw), raw };
+  } catch (err) {
+    return { ok: false, error: err, raw: storage.getItem(key) };
+  }
+}
+
+function safeWriteJson(storage, key, val) {
+  try {
+    storage.setItem(key, JSON.stringify(val));
+    return true;
+  } catch (err) {
+    logStructuredError('repository.storage.write', err, { key });
+    return false;
+  }
+}
+
+export class StudyRepository {
+  constructor({
+    storage = typeof window !== 'undefined' ? window.localStorage : null,
+    fetcher = typeof window !== 'undefined' && typeof window.fetch === 'function'
+      ? window.fetch.bind(window)
+      : typeof fetch === 'function'
+      ? fetch
+      : null,
+    apiBase = '/api',
+  } = {}) {
+    this.storage = storage;
+    this.fetcher = fetcher;
+    this.apiBase = apiBase;
+    this.opChain = Promise.resolve();
+    this.onlineBound = false;
+  }
+
+  // Synchronous initial state load (with safe v1 -> v2 migration & corruption backup)
+  loadLocalSnapshot() {
+    if (!this.storage) return getDefaultSnapshot();
+
+    const v2Read = safeReadJson(this.storage, CACHE_STORAGE_KEY_V2);
+    if (!v2Read.ok) {
+      this._preserveCorruptRaw(CACHE_STORAGE_KEY_V2, v2Read.raw);
+    }
+
+    const v1Read = safeReadJson(this.storage, LEGACY_STORAGE_KEY_V1);
+    if (!v1Read.ok) {
+      this._preserveCorruptRaw(LEGACY_STORAGE_KEY_V1, v1Read.raw);
+    }
+
+    // Case 1: v2 cache already exists and is valid
+    if (v2Read.ok && v2Read.value) {
+      const cleanV2 = sanitizeLegacyState(v2Read.value, KNOWN_UNIT_IDS, KNOWN_EXTRA_TASK_IDS);
+      if (cleanV2) {
+        return {
+          ...cleanV2,
+          habits: cleanV2.habits || INITIAL_HABITS,
+        };
+      }
+    }
+
+    // Case 2: Migrate existing v1 localStorage safely into v2 without deleting v1 prematurely
+    if (v1Read.ok && v1Read.value) {
+      const migrated = sanitizeLegacyState(v1Read.value, KNOWN_UNIT_IDS, KNOWN_EXTRA_TASK_IDS);
+      if (migrated) {
+        const snapshot = {
+          ...migrated,
+          habits: migrated.habits || INITIAL_HABITS,
+          migratedFromV1At: new Date().toISOString(),
+        };
+        safeWriteJson(this.storage, CACHE_STORAGE_KEY_V2, snapshot);
+        logEvent('info', 'repository.migrate.local', 'Migrated v1 localStorage to v2 schema');
+        return snapshot;
+      }
+    }
+
+    const fresh = getDefaultSnapshot();
+    safeWriteJson(this.storage, CACHE_STORAGE_KEY_V2, fresh);
+    return fresh;
+  }
+
+  _preserveCorruptRaw(sourceKey, raw) {
+    if (!this.storage || !raw) return;
+    try {
+      this.storage.setItem(
+        CORRUPT_BACKUP_KEY,
+        JSON.stringify({
+          sourceKey,
+          backedUpAt: new Date().toISOString(),
+          raw: String(raw).slice(0, 50000),
+        })
+      );
+      logEvent('warn', 'repository.corrupt', `Backed up malformed ${sourceKey}`);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  saveLocalSnapshot(snapshot) {
+    if (!this.storage) return;
+    safeWriteJson(this.storage, CACHE_STORAGE_KEY_V2, {
+      ...snapshot,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
+    });
+  }
+
+  _getPendingOps() {
+    if (!this.storage) return [];
+    const res = safeReadJson(this.storage, PENDING_OPS_KEY_V2);
+    return res.ok && Array.isArray(res.value) ? res.value : [];
+  }
+
+  _savePendingOps(ops) {
+    if (!this.storage) return;
+    safeWriteJson(this.storage, PENDING_OPS_KEY_V2, ops);
+  }
+
+  async _request(method, endpoint, body = undefined, timeoutMs = 4500) {
+    if (!this.fetcher) {
+      throw new Error('Fetch unavailable');
+    }
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const res = await this.fetcher(`${this.apiBase}${endpoint}`, {
+        method,
+        headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal: controller ? controller.signal : undefined,
+      });
+      if (!res.ok) {
+        let msg = `HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          if (errJson?.error?.message) msg = errJson.error.message;
+        } catch {
+          // Ignore parse errors
+        }
+        const err = new Error(msg);
+        err.status = res.status;
+        err.isHttp = true;
+        throw err;
+      }
+      return await res.json();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  _enqueueRemoteOp(op) {
+    if (!this.fetcher) return;
+    const pending = this._getPendingOps();
+    pending.push(op);
+    this._savePendingOps(pending);
+
+    this.opChain = this.opChain
+      .then(() => this.flushPendingOps())
+      .catch((err) => {
+        logStructuredError('repository.queue', err);
+      });
+  }
+
+  async flushPendingOps() {
+    if (!this.fetcher) return true;
+    const queue = this._getPendingOps();
+    if (queue.length === 0) return true;
+
+    const remaining = [...queue];
+    while (remaining.length > 0) {
+      const op = remaining[0];
+      try {
+        await this._request(op.method, op.endpoint, op.body);
+        remaining.shift();
+        this._savePendingOps(remaining);
+      } catch (err) {
+        // Validation/4xx errors cannot succeed on retry — drop malformed op & log
+        if (err.isHttp && err.status >= 400 && err.status < 500) {
+          logStructuredError('repository.sync.rejected', err, { op: op.endpoint });
+          remaining.shift();
+          this._savePendingOps(remaining);
+          continue;
+        }
+        // Network or 5xx error — preserve remaining queue for retry
+        logStructuredError('repository.sync.deferred', {
+          category: ErrorCategory.NETWORK,
+          message: err.message,
+        });
+        this._savePendingOps(remaining);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  // Called once on startup to migrate any local data into SQLite & hydrate canonical server state
+  async syncWithServer(localSnapshot, onHydrate) {
+    if (!this.fetcher) return;
+
+    if (typeof window !== 'undefined' && !this.onlineBound) {
+      this.onlineBound = true;
+      window.addEventListener('online', () => {
+        this.opChain = this.opChain.then(() => this.flushPendingOps());
+      });
+    }
+
+    try {
+      // 1. Flush any offline operations queued in a previous session first
+      await this.flushPendingOps();
+
+      // 2. Determine if local snapshot has user data worth migrating idempotently
+      const hasLocalData =
+        localSnapshot.completedUnitIds.length > 0 ||
+        Object.keys(localSnapshot.extraTaskCompletions).length > 0 ||
+        Object.keys(localSnapshot.customUnitMeta).length > 0 ||
+        Object.keys(localSnapshot.customScheduleTasks).length > 0 ||
+        Object.keys(localSnapshot.habitLog).length > 0 ||
+        Object.keys(localSnapshot.calendarEvents).length > 0 ||
+        localSnapshot.soundEnabled === false;
+
+      if (hasLocalData) {
+        await this._request('POST', '/migrate', {
+          migrationKey: 'client_local_v1_to_sqlite_v2',
+          payload: localSnapshot,
+        });
+      }
+
+      // 3. Fetch canonical state from SQLite
+      const serverState = await this._request('GET', '/state');
+      if (serverState && typeof serverState === 'object') {
+        this.saveLocalSnapshot(serverState);
+        if (typeof onHydrate === 'function') {
+          onHydrate(serverState);
+        }
+      }
+    } catch (err) {
+      // Offline/backend unavailable fallback: keep working locally without disturbing UI
+      logStructuredError('repository.startup.offlineFallback', {
+        category: ErrorCategory.NETWORK,
+        message: err?.message || 'Backend unavailable; operating with local cache',
+      });
+    }
+  }
+
+  // Canonical Domain Operations (Validated + Idempotent + Atomic Local Cache + Serialized Server Sync)
+
+  setUnitCompletion(unitId, completed) {
+    assertValidId(unitId, 'unitId');
+    assertValidBoolean(completed, 'completed');
+    this._enqueueRemoteOp({
+      method: 'PATCH',
+      endpoint: `/units/${encodeURIComponent(unitId)}/completion`,
+      body: { completed },
+    });
+  }
+
+  updateUnitMeta(unitId, title, topics) {
+    assertValidId(unitId, 'unitId');
+    const cleanTitle = sanitizeString(title, { fieldName: 'title', minLength: 1, maxLength: 240, required: true });
+    const cleanTopics = sanitizeString(topics ?? '', { fieldName: 'topics', minLength: 0, maxLength: 1000, required: false });
+    this._enqueueRemoteOp({
+      method: 'PATCH',
+      endpoint: `/units/${encodeURIComponent(unitId)}/meta`,
+      body: { title: cleanTitle, topics: cleanTopics },
+    });
+    return { title: cleanTitle, topics: cleanTopics };
+  }
+
+  setExtraTaskCompletion(taskId, completed) {
+    assertValidId(taskId, 'taskId');
+    assertValidBoolean(completed, 'completed');
+    this._enqueueRemoteOp({
+      method: 'PATCH',
+      endpoint: `/extra-tasks/${encodeURIComponent(taskId)}/completion`,
+      body: { completed },
+    });
+  }
+
+  addCustomTask(dateISO, title, durationMinutes) {
+    const clean = validateCustomTaskPayload({
+      id: createStableId('custom'),
+      date: dateISO,
+      title,
+      durationMinutes,
+    });
+    const record = {
+      id: clean.id,
+      title: clean.title,
+      durationMinutes: clean.durationMinutes,
+      completed: false,
+    };
+    this._enqueueRemoteOp({
+      method: 'POST',
+      endpoint: '/custom-tasks',
+      body: clean,
+    });
+    return record;
+  }
+
+  setCustomTaskCompletion(taskId, completed) {
+    assertValidId(taskId, 'taskId');
+    assertValidBoolean(completed, 'completed');
+    this._enqueueRemoteOp({
+      method: 'PATCH',
+      endpoint: `/custom-tasks/${encodeURIComponent(taskId)}/completion`,
+      body: { completed },
+    });
+  }
+
+  deleteCustomTask(taskId) {
+    assertValidId(taskId, 'taskId');
+    this._enqueueRemoteOp({
+      method: 'DELETE',
+      endpoint: `/custom-tasks/${encodeURIComponent(taskId)}`,
+    });
+  }
+
+  addCalendarEvent(dateISO, title, note = '') {
+    const clean = validateEventPayload({
+      id: createStableId('ev'),
+      date: dateISO,
+      title,
+      note,
+    });
+    const record = { id: clean.id, title: clean.title, note: clean.note };
+    this._enqueueRemoteOp({
+      method: 'POST',
+      endpoint: '/events',
+      body: clean,
+    });
+    return record;
+  }
+
+  updateCalendarEvent(dateISO, eventId, title, note = '') {
+    const clean = validateEventPayload({
+      id: eventId,
+      date: dateISO,
+      title,
+      note,
+    });
+    this._enqueueRemoteOp({
+      method: 'PATCH',
+      endpoint: `/events/${encodeURIComponent(clean.id)}`,
+      body: { title: clean.title, note: clean.note },
+    });
+    return { id: clean.id, title: clean.title, note: clean.note };
+  }
+
+  deleteCalendarEvent(eventId) {
+    assertValidId(eventId, 'eventId');
+    this._enqueueRemoteOp({
+      method: 'DELETE',
+      endpoint: `/events/${encodeURIComponent(eventId)}`,
+    });
+  }
+
+  setHabitCompletion(dateISO, habitId, completed) {
+    assertValidDate(dateISO, 'date');
+    assertValidId(habitId, 'habitId');
+    assertValidBoolean(completed, 'completed');
+    this._enqueueRemoteOp({
+      method: 'PATCH',
+      endpoint: '/self-care/entries',
+      body: { date: dateISO, habitId, completed },
+    });
+  }
+
+  addHabit(name) {
+    const clean = validateHabitPayload({
+      id: createStableId('habit'),
+      name,
+    });
+    this._enqueueRemoteOp({
+      method: 'POST',
+      endpoint: '/self-care/habits',
+      body: clean,
+    });
+    return clean;
+  }
+
+  renameHabit(habitId, name) {
+    const clean = validateHabitPayload({ id: habitId, name });
+    this._enqueueRemoteOp({
+      method: 'PATCH',
+      endpoint: `/self-care/habits/${encodeURIComponent(clean.id)}`,
+      body: { name: clean.name },
+    });
+    return clean;
+  }
+
+  deleteHabit(habitId) {
+    assertValidId(habitId, 'habitId');
+    this._enqueueRemoteOp({
+      method: 'DELETE',
+      endpoint: `/self-care/habits/${encodeURIComponent(habitId)}`,
+    });
+  }
+
+  setSoundPreference(enabled) {
+    assertValidBoolean(enabled, 'soundEnabled');
+    this._enqueueRemoteOp({
+      method: 'PATCH',
+      endpoint: '/preferences',
+      body: { key: 'soundEnabled', value: String(enabled) },
+    });
+  }
+}
+
+export const defaultStudyRepository = new StudyRepository();

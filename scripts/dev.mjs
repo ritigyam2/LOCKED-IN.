@@ -1,13 +1,19 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 
-const apiProc = spawn(process.execPath, ['server/server.js'], {
+const rootDir = path.resolve(import.meta.dirname, '..');
+const backendEntry = path.resolve(rootDir, 'backend/src/server.js');
+const frontendDir = path.resolve(rootDir, 'frontend');
+const viteBin = path.resolve(rootDir, 'node_modules/vite/bin/vite.js');
+
+const apiProc = spawn(process.execPath, [backendEntry], {
+  cwd: rootDir,
   stdio: 'inherit',
   env: { ...process.env, PORT: process.env.PORT || '3001' },
 });
 
-const viteBin = path.resolve(process.cwd(), 'node_modules/vite/bin/vite.js');
 const viteProc = spawn(process.execPath, [viteBin, '--port', '5173', '--strictPort'], {
+  cwd: frontendDir,
   stdio: 'inherit',
   env: process.env,
 });
