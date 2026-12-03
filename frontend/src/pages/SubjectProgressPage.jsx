@@ -56,12 +56,15 @@ export default function SubjectProgressPage() {
             </div>
           </div>
 
-          <div className="sticker-showcase" style={{ flexDirection: 'row', gap: '14px' }}>
-            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '185px' }}>
+          <div className="sticker-showcase" style={{ flexDirection: 'row', gap: '14px', flexWrap: 'wrap' }}>
+            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '175px' }}>
               <img src="/assets/quotes/discipline.jfif" alt="Discipline and Consistency quote" />
             </div>
-            <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '145px' }}>
+            <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '155px' }}>
               <img src="/assets/quotes/dream-big.jfif" alt="Dream So Big quote" />
+            </div>
+            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '140px' }}>
+              <img src="/assets/quotes/lucky-girl.jfif" alt="Lucky Girl park motivation graphic" />
             </div>
           </div>
         </div>

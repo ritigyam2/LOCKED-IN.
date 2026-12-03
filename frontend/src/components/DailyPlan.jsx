@@ -234,6 +234,21 @@ export default function DailyPlan({ onNavigate }) {
               alt="Trust the Process pink lily poster"
             />
           </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+            <div className="scrapbook-frame scrapbook-frame--tilt-right">
+              <img src="/assets/quotes/born-to-win.jfif" alt="Born to win calligraphic quote" />
+            </div>
+            <div className="scrapbook-frame scrapbook-frame--tilt-left">
+              <img src="/assets/quotes/dont-give-up.jfif" alt="Don't give up pink typography quote" />
+            </div>
+            <div className="scrapbook-frame scrapbook-frame--tilt-left">
+              <img src="/assets/quotes/i-can-i-will.jfif" alt="I can and I will torn paper sticker" />
+            </div>
+            <div className="scrapbook-frame scrapbook-frame--tilt-right">
+              <img src="/assets/quotes/dream-it.jfif" alt="If you can dream it you can do it pink flower quote" />
+            </div>
+          </div>
         </aside>
       </div>
     </section>

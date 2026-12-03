@@ -34,13 +34,13 @@ export default function EndSemPlanPage({ onSelectDateAndGoHome }) {
           </div>
 
           <div className="sticker-showcase" style={{ flexDirection: 'row', gap: '14px' }}>
-            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '175px' }}>
+            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '180px' }}>
               <img src="/assets/quotes/fail-finals.jfif" alt="Finals motivation sticker" />
             </div>
-            <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '145px' }}>
+            <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '165px' }}>
               <img src="/assets/icons/heart-dice.jfif" alt="Pink heart dice sticker" />
             </div>
-            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '125px' }}>
+            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '145px' }}>
               <img src="/assets/icons/diet-coke.jfif" alt="Pink Diet Coke aesthetic illustration" />
             </div>
           </div>
@@ -214,9 +214,12 @@ export default function EndSemPlanPage({ onSelectDateAndGoHome }) {
               </p>
             </div>
           ))}
-          <div className="hitlist-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-blush)' }}>
-            <div className="scrapbook-frame" style={{ maxWidth: '210px' }}>
+          <div className="hitlist-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '16px', flexWrap: 'wrap', background: 'var(--bg-blush)' }}>
+            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '215px' }}>
               <img src="/assets/quotes/nokia-dream.jfif" alt="Your dream came true. Now what? pink Nokia graphic" />
+            </div>
+            <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '155px' }}>
+              <img src="/assets/icons/polka-bg.jfif" alt="Blush pink polka dot pattern swatch" />
             </div>
           </div>
         </div>

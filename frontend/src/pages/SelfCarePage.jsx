@@ -63,11 +63,11 @@ export default function SelfCarePage() {
             </p>
           </div>
 
-          <div className="sticker-showcase" style={{ flexDirection: 'row', gap: '14px' }}>
-            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '155px' }}>
+          <div className="sticker-showcase" style={{ flexDirection: 'row', gap: '16px' }}>
+            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '190px' }}>
               <img src="/assets/icons/matcha-cat.jfif" alt="Matcha cat with pink bow sticker" />
             </div>
-            <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '145px' }}>
+            <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '175px' }}>
               <img src="/assets/icons/pink-lily.jfif" alt="Pink watercolor lily flower" />
             </div>
           </div>
@@ -246,6 +246,10 @@ export default function SelfCarePage() {
               <div className="scrapbook-frame scrapbook-frame--tilt-right">
                 <img src="/assets/quotes/just-new.jfif" alt="It's not hard, it's just new" />
               </div>
+            </div>
+
+            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '240px', alignSelf: 'center' }}>
+              <img src="/assets/icons/beyourself.jfif" alt="Be Yourself Frank Ocean card" />
             </div>
           </aside>
         </div>
