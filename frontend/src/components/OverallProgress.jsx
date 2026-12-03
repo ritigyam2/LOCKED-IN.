@@ -50,19 +50,11 @@ export default function OverallProgress() {
         </div>
 
         <div className="sticker-showcase">
-          <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '250px' }}>
+          <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '225px' }}>
             <img
               src="/assets/icons/locking-in-char.jfif"
               alt="I'm Locking In study character sticker"
             />
-          </div>
-          <div style={{ display: 'flex', gap: '12px', alignItems: 'center', justifyContent: 'center' }}>
-            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ width: '96px', padding: '7px' }}>
-              <img src="/assets/icons/butterfly.jfif" alt="Pink watercolor butterfly sticker" />
-            </div>
-            <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ width: '92px', padding: '7px' }}>
-              <img src="/assets/icons/fabric-star.jfif" alt="Pink stitched star sticker" />
-            </div>
           </div>
         </div>
       </div>

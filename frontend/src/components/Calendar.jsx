@@ -72,19 +72,24 @@ export default function Calendar() {
             Study Calendar <span className="section-script-accent">schedule</span>
           </h2>
         </div>
-        <button
-          type="button"
-          className="pastel-btn pastel-btn--sage"
-          onClick={() => {
-            SoundManager.playClick();
-            const t = new Date(todayISO + 'T00:00:00');
-            setViewYear(t.getFullYear());
-            setViewMonth(t.getMonth());
-            setSelectedDate(todayISO);
-          }}
-        >
-          Jump to Today
-        </button>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '10px' }}>
+          <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ width: '88px', padding: '6px' }}>
+            <img src="/assets/icons/butterfly.jfif" alt="Pink watercolor butterfly sticker" />
+          </div>
+          <button
+            type="button"
+            className="pastel-btn pastel-btn--sage"
+            onClick={() => {
+              SoundManager.playClick();
+              const t = new Date(todayISO + 'T00:00:00');
+              setViewYear(t.getFullYear());
+              setViewMonth(t.getMonth());
+              setSelectedDate(todayISO);
+            }}
+          >
+            Jump to Today
+          </button>
+        </div>
       </div>
 
       <div className="calendar-wrapper">

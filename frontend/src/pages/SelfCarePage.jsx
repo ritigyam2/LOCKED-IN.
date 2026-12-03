@@ -246,10 +246,12 @@ export default function SelfCarePage() {
               <div className="scrapbook-frame scrapbook-frame--tilt-right">
                 <img src="/assets/quotes/just-new.jfif" alt="It's not hard, it's just new" />
               </div>
-            </div>
-
-            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '240px', alignSelf: 'center' }}>
-              <img src="/assets/icons/beyourself.jfif" alt="Be Yourself Frank Ocean card" />
+              <div className="scrapbook-frame scrapbook-frame--tilt-left">
+                <img src="/assets/icons/beyourself.jfif" alt="Be Yourself Frank Ocean card" />
+              </div>
+              <div className="scrapbook-frame scrapbook-frame--tilt-right">
+                <img src="/assets/icons/fabric-star.jfif" alt="Pink stitched star sticker" />
+              </div>
             </div>
           </aside>
         </div>

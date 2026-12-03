@@ -28,14 +28,14 @@ export const IMAGE_CREDITS = [
   {
     src: '/assets/icons/butterfly.jfif',
     title: 'Pink Watercolor Butterfly Sticker',
-    placement: 'Home · Syllabus Progress',
+    placement: 'Home · Study Calendar Header',
     credit: 'Curated via Pinterest (add original artist link)',
     sourceUrl: '',
   },
   {
     src: '/assets/icons/fabric-star.jfif',
     title: 'Pink Stitched Fabric Star Sticker',
-    placement: 'Home · Syllabus Progress',
+    placement: 'Self-Care · Sidebar',
     credit: 'Curated via Pinterest (add original artist link)',
     sourceUrl: '',
   },
