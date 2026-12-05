@@ -12,6 +12,7 @@ import { defaultStudyRepository } from '../services/StudyRepository';
 import {
   deriveDailyPlanDetails,
   deriveOverallProgress,
+  deriveStudyStreakStats,
   deriveSubjects,
   deriveUnits,
 } from '../domain/progress';
@@ -121,6 +122,18 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
   const overallProgress = useMemo(
     () => deriveOverallProgress(units),
     [units]
+  );
+
+  const streakStats = useMemo(
+    () =>
+      deriveStudyStreakStats({
+        units,
+        dailyPlans: DAILY_PLANS,
+        extraTaskCompletions,
+        customScheduleTasks,
+        todayISO,
+      }),
+    [units, extraTaskCompletions, customScheduleTasks, todayISO]
   );
 
   const getDailyPlanDetails = (dateISO) =>
@@ -455,6 +468,7 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
     exams: EXAMS,
     dailyPlans: DAILY_PLANS,
     overallProgress,
+    streakStats,
     toggleUnit,
     toggleExtraTask,
     updateUnitDetails,

@@ -195,13 +195,24 @@ export function createStudyDatabase(dbPath = DEFAULT_DB_PATH) {
         String(CURRENT_SCHEMA_VERSION)
       );
 
-      const insSubj = db.prepare(`
-        INSERT OR IGNORE INTO subjects
+      const upsertSubj = db.prepare(`
+        INSERT INTO subjects
           (id, name, short_name, code, track, priority_rank, total_units, pass1_window, pass2_window, tint, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          name = excluded.name,
+          short_name = excluded.short_name,
+          code = excluded.code,
+          track = excluded.track,
+          priority_rank = excluded.priority_rank,
+          total_units = excluded.total_units,
+          pass1_window = excluded.pass1_window,
+          pass2_window = excluded.pass2_window,
+          tint = excluded.tint,
+          updated_at = excluded.updated_at
       `);
       for (const s of SUBJECTS) {
-        insSubj.run(
+        upsertSubj.run(
           s.id,
           s.name,
           s.shortName,
@@ -217,13 +228,20 @@ export function createStudyDatabase(dbPath = DEFAULT_DB_PATH) {
         );
       }
 
-      const insUnit = db.prepare(`
-        INSERT OR IGNORE INTO units
+      const upsertUnit = db.prepare(`
+        INSERT INTO units
           (id, subject_id, unit_number, title, topics, default_title, default_topics, estimated_minutes, is_placeholder, completed, completed_at, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NULL, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          estimated_minutes = excluded.estimated_minutes,
+          default_title = excluded.default_title,
+          default_topics = excluded.default_topics,
+          title = CASE WHEN units.title = units.default_title THEN excluded.title ELSE units.title END,
+          topics = CASE WHEN units.topics = units.default_topics THEN excluded.topics ELSE units.topics END,
+          updated_at = excluded.updated_at
       `);
       for (const u of INITIAL_UNITS) {
-        insUnit.run(
+        upsertUnit.run(
           u.id,
           u.subjectId,
           u.unitNumber,
@@ -238,26 +256,62 @@ export function createStudyDatabase(dbPath = DEFAULT_DB_PATH) {
         );
       }
 
-      const insExam = db.prepare(`
-        INSERT OR IGNORE INTO exams (id, subject_id, exam_date, label, created_at, updated_at)
+      const upsertExam = db.prepare(`
+        INSERT INTO exams (id, subject_id, exam_date, label, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          subject_id = excluded.subject_id,
+          exam_date = excluded.exam_date,
+          label = excluded.label,
+          updated_at = excluded.updated_at
       `);
       for (const e of EXAMS) {
-        insExam.run(e.id, e.subjectId, e.date, e.label, now, now);
+        upsertExam.run(e.id, e.subjectId, e.date, e.label, now, now);
       }
 
-      const insPlan = db.prepare(`
-        INSERT OR IGNORE INTO daily_plans
+      const validPlanDates = new Set(Object.keys(DAILY_PLANS));
+      const validExtraIds = new Set(
+        Object.values(DAILY_PLANS).flatMap((p) => p.extraTasks.map((t) => t.id))
+      );
+
+      for (const row of db.prepare('SELECT date FROM daily_plans').all()) {
+        if (!validPlanDates.has(row.date)) {
+          db.prepare('DELETE FROM daily_plans WHERE date = ?').run(row.date);
+        }
+      }
+      for (const row of db.prepare('SELECT id FROM daily_extra_tasks').all()) {
+        if (!validExtraIds.has(row.id)) {
+          db.prepare('DELETE FROM daily_extra_tasks WHERE id = ?').run(row.id);
+        }
+      }
+
+      const upsertPlan = db.prepare(`
+        INSERT INTO daily_plans
           (date, day_label, phase, total_hours, milestone, summary_note, unit_ids_json, created_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(date) DO UPDATE SET
+          day_label = excluded.day_label,
+          phase = excluded.phase,
+          total_hours = excluded.total_hours,
+          milestone = excluded.milestone,
+          summary_note = excluded.summary_note,
+          unit_ids_json = excluded.unit_ids_json,
+          updated_at = excluded.updated_at
       `);
-      const insExtra = db.prepare(`
-        INSERT OR IGNORE INTO daily_extra_tasks
+      const upsertExtra = db.prepare(`
+        INSERT INTO daily_extra_tasks
           (id, plan_date, type, title, duration_minutes, sort_order, completed, completed_at, updated_at)
         VALUES (?, ?, ?, ?, ?, ?, 0, NULL, ?)
+        ON CONFLICT(id) DO UPDATE SET
+          plan_date = excluded.plan_date,
+          type = excluded.type,
+          title = excluded.title,
+          duration_minutes = excluded.duration_minutes,
+          sort_order = excluded.sort_order,
+          updated_at = excluded.updated_at
       `);
       for (const [dateKey, p] of Object.entries(DAILY_PLANS)) {
-        insPlan.run(
+        upsertPlan.run(
           dateKey,
           p.dayLabel,
           p.phase,
@@ -269,7 +323,7 @@ export function createStudyDatabase(dbPath = DEFAULT_DB_PATH) {
           now
         );
         p.extraTasks.forEach((t, idx) => {
-          insExtra.run(t.id, dateKey, t.type, t.title, t.durationMinutes, idx, now);
+          upsertExtra.run(t.id, dateKey, t.type, t.title, t.durationMinutes, idx, now);
         });
       }
 

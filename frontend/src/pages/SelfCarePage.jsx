@@ -63,11 +63,11 @@ export default function SelfCarePage() {
             </p>
           </div>
 
-          <div className="sticker-showcase" style={{ flexDirection: 'row', gap: '16px' }}>
-            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '190px' }}>
+          <div className="sticker-showcase" style={{ flexDirection: 'row', gap: '14px' }}>
+            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '155px' }}>
               <img src="/assets/icons/matcha-cat.jfif" alt="Matcha cat with pink bow sticker" />
             </div>
-            <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '175px' }}>
+            <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '145px' }}>
               <img src="/assets/icons/pink-lily.jfif" alt="Pink watercolor lily flower" />
             </div>
           </div>
@@ -92,8 +92,7 @@ export default function SelfCarePage() {
                 </button>
                 <input
                   type="date"
-                  className="pastel-input"
-                  style={{ minWidth: '140px', flex: 'none', padding: '8px 12px' }}
+                  className="pastel-input pastel-date-pill"
                   value={viewDate}
                   onChange={(e) => e.target.value && setViewDate(e.target.value)}
                   aria-label="Select self-care date"
@@ -245,12 +244,6 @@ export default function SelfCarePage() {
               </div>
               <div className="scrapbook-frame scrapbook-frame--tilt-right">
                 <img src="/assets/quotes/just-new.jfif" alt="It's not hard, it's just new" />
-              </div>
-              <div className="scrapbook-frame scrapbook-frame--tilt-left">
-                <img src="/assets/icons/beyourself.jfif" alt="Be Yourself Frank Ocean card" />
-              </div>
-              <div className="scrapbook-frame scrapbook-frame--tilt-right">
-                <img src="/assets/icons/fabric-star.jfif" alt="Pink stitched star sticker" />
               </div>
             </div>
           </aside>

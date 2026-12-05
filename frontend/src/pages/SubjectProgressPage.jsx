@@ -12,6 +12,13 @@ export default function SubjectProgressPage() {
   const [draftTitle, setDraftTitle] = useState('');
   const [draftTopics, setDraftTopics] = useState('');
 
+  const allExpanded = subjects.length > 0 && expandedIds.length === subjects.length;
+
+  const toggleAllBands = () => {
+    SoundManager.playClick();
+    setExpandedIds(allExpanded ? [] : subjects.map((s) => s.id));
+  };
+
   const toggleExpand = (subjectId) => {
     SoundManager.playClick();
     setExpandedIds((prev) =>
@@ -56,15 +63,12 @@ export default function SubjectProgressPage() {
             </div>
           </div>
 
-          <div className="sticker-showcase" style={{ flexDirection: 'row', gap: '14px', flexWrap: 'wrap' }}>
-            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '175px' }}>
+          <div className="sticker-showcase sticker-showcase--row">
+            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '185px' }}>
               <img src="/assets/quotes/discipline.jfif" alt="Discipline and Consistency quote" />
             </div>
-            <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '155px' }}>
+            <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '145px' }}>
               <img src="/assets/quotes/dream-big.jfif" alt="Dream So Big quote" />
-            </div>
-            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '140px' }}>
-              <img src="/assets/quotes/lucky-girl.jfif" alt="Lucky Girl park motivation graphic" />
             </div>
           </div>
         </div>
@@ -72,6 +76,15 @@ export default function SubjectProgressPage() {
 
       {/* Alternating Wide Editorial Subject Bands */}
       <section className="editorial-section">
+        <div className="subject-toolbar">
+          <span className="section-kicker" style={{ marginBottom: 0 }}>
+            {expandedIds.length} of {subjects.length} subjects expanded
+          </span>
+          <button type="button" className="pastel-btn pastel-btn--subtle" onClick={toggleAllBands}>
+            {allExpanded ? 'Collapse All' : 'Expand All'}
+          </button>
+        </div>
+
         <div className="subject-editorial-list">
           {subjects.map((subj) => {
             const isOpen = expandedIds.includes(subj.id);
@@ -128,7 +141,7 @@ export default function SubjectProgressPage() {
                       <div key={u.id}>
                         <StudyTask
                           badge={`Unit ${u.unitNumber}`}
-                          title={`${u.title} — ${u.completed ? 'Completed' : 'Pending'}`}
+                          title={u.title}
                           subtopics={u.topics}
                           durationMinutes={u.estimatedMinutes}
                           completed={u.completed}

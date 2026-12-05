@@ -50,7 +50,7 @@ export default function OverallProgress() {
         </div>
 
         <div className="sticker-showcase">
-          <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '225px' }}>
+          <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '215px' }}>
             <img
               src="/assets/icons/locking-in-char.jfif"
               alt="I'm Locking In study character sticker"

@@ -9,6 +9,7 @@ export default function DailyPlan({ onNavigate }) {
     selectedDate,
     todayISO,
     subjects,
+    streakStats,
     getDailyPlanDetails,
     toggleUnit,
     toggleExtraTask,
@@ -62,8 +63,7 @@ export default function DailyPlan({ onNavigate }) {
   return (
     <section className="editorial-section" aria-label="Selected date study plan">
       <div className="daily-grid">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-          <div className="daily-card">
+        <div className="daily-card">
           <div className="daily-header">
             <div>
               <span className="section-kicker">
@@ -111,7 +111,7 @@ export default function DailyPlan({ onNavigate }) {
                 <div>
                   <div className="task-group-title">
                     {plan.phase === 'pass1'
-                      ? 'Daily Revision Anchors & Question Practice'
+                      ? 'Daily Question Practice & Error-Log Anchors'
                       : 'Pass-2 Revision, Practice & Exam Targets'}
                   </div>
                   {extraTasks.map((t) => (
@@ -130,7 +130,7 @@ export default function DailyPlan({ onNavigate }) {
             <div style={{ padding: '18px 0' }}>
               <p className="section-lead">
                 No scheduled End-Sem plan entry for this date. Select any date from{' '}
-                <strong>December 3 to December 20, 2026</strong> on the calendar above, or add a personal study task below.
+                <strong>December 5 to December 20, 2026</strong> on the calendar above, or add a personal study task below.
               </p>
             </div>
           )}
@@ -172,21 +172,10 @@ export default function DailyPlan({ onNavigate }) {
               aria-label="Estimated duration in minutes"
               title="Minutes"
             />
-              <button type="submit" className="pastel-btn">
-                Add Task
-              </button>
-            </form>
-          </div>
-
-          <div
-            className="scrapbook-frame scrapbook-frame--tilt-left"
-            style={{ width: '100%', maxWidth: '520px', margin: '0 auto' }}
-          >
-            <img
-              src="/assets/quotes/discipline.jfif"
-              alt="Discipline and Consistency quote"
-            />
-          </div>
+            <button type="submit" className="pastel-btn">
+              Add Task
+            </button>
+          </form>
         </div>
 
         {/* Daily Summary + Editorial Scrapbook Quote */}
@@ -247,18 +236,110 @@ export default function DailyPlan({ onNavigate }) {
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-            <div className="scrapbook-frame scrapbook-frame--tilt-right">
-              <img src="/assets/quotes/born-to-win.jfif" alt="Born to win calligraphic quote" />
+          {/* Cutesy Study Streak Tracker */}
+          <div
+            className="streak-card"
+            aria-label="Study consistency and streak tracker"
+            style={{
+              backgroundImage:
+                "linear-gradient(rgba(255, 253, 249, 0.78), rgba(252, 243, 246, 0.85)), url('/assets/streak/streak-stars.jfif')",
+            }}
+          >
+            <div className="streak-card__header">
+              <div>
+                <span className="section-kicker" style={{ marginBottom: '2px' }}>
+                  Consistency Log
+                </span>
+                <h3 className="streak-card__title">
+                  Study Streak <span className="section-script-accent" style={{ fontSize: '1.75rem' }}>kept</span>
+                </h3>
+              </div>
+              <div className="streak-cat-badge">
+                <img src="/assets/streak/study-cat.jfif" alt="Glasses study cat icon" />
+              </div>
             </div>
-            <div className="scrapbook-frame scrapbook-frame--tilt-left">
-              <img src="/assets/quotes/dont-give-up.jfif" alt="Don't give up pink typography quote" />
+
+            <div
+              className="streak-hero-pill"
+              style={{
+                backgroundImage:
+                  "linear-gradient(rgba(255, 253, 249, 0.82), rgba(255, 246, 250, 0.88)), url('/assets/streak/streak-gingham.jfif')",
+              }}
+            >
+              <div className="streak-hero-pill__left">
+                <div className="streak-pill-icon">
+                  <img src="/assets/streak/pink-calendar.jfif" alt="Pink calendar streak icon" />
+                </div>
+                <div>
+                  <div className="streak-hero-pill__label">Consistent Studying</div>
+                  <div className="streak-hero-pill__val">
+                    {streakStats.currentStreak} {streakStats.currentStreak === 1 ? 'Day' : 'Days'}
+                  </div>
+                </div>
+              </div>
+              <span
+                className={`mini-tag ${streakStats.studiedToday ? 'mini-tag--sage' : ''}`}
+              >
+                {streakStats.studiedToday ? 'Logged Today' : 'Check 1 Task Today'}
+              </span>
             </div>
-            <div className="scrapbook-frame scrapbook-frame--tilt-left">
-              <img src="/assets/quotes/i-can-i-will.jfif" alt="I can and I will torn paper sticker" />
+
+            <div className="streak-substats">
+              <div className="streak-mini-stat">
+                <div className="streak-mini-head">
+                  <img
+                    src="/assets/streak/heart-clock.jfif"
+                    alt="Pink heart alarm clock icon"
+                    className="streak-mini-icon"
+                  />
+                  <div className="summary-stat__label">Total Studied</div>
+                </div>
+                <div className="streak-mini-stat__val">
+                  {formatMinutes(streakStats.totalStudiedMinutes)}
+                </div>
+              </div>
+              <div className="streak-mini-stat">
+                <div className="streak-mini-head">
+                  <img
+                    src="/assets/streak/streak-chart.jfif"
+                    alt="Rising pink streak bar chart icon"
+                    className="streak-mini-icon"
+                  />
+                  <div className="summary-stat__label">Longest Streak</div>
+                </div>
+                <div className="streak-mini-stat__val streak-mini-stat__val--sage">
+                  {streakStats.longestStreak} {streakStats.longestStreak === 1 ? 'Day' : 'Days'}
+                </div>
+              </div>
             </div>
-            <div className="scrapbook-frame scrapbook-frame--tilt-right">
-              <img src="/assets/quotes/dream-it.jfif" alt="If you can dream it you can do it pink flower quote" />
+
+            <div className="streak-trail" aria-label="Dec 5 to Dec 20 daily streak dots">
+              <div className="streak-trail__meta">
+                <span>Dec 5 – Dec 20 Tracker</span>
+                <span>{streakStats.activeDates.length} / {streakStats.scheduledDates.length} Active</span>
+              </div>
+              <div className="streak-dots-row">
+                {streakStats.scheduledDates.map((d) => {
+                  const done = streakStats.activeDates.includes(d);
+                  const isTodayDot = d === todayISO;
+                  return (
+                    <span
+                      key={d}
+                      className={`streak-day-dot ${done ? 'streak-day-dot--done' : ''} ${isTodayDot ? 'streak-day-dot--today' : ''}`}
+                      title={`${d} · ${done ? 'Study logged' : 'Not yet logged'}`}
+                    />
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          <div className="sticker-showcase sticker-showcase--row streak-bottom-stickers">
+            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '140px', padding: '7px' }}>
+              <img src="/assets/streak/coffee-books.jfif" alt="Coffee cup and glasses stacked on pastel books" />
+            </div>
+            <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '140px', padding: '7px' }}>
+              <img src="/assets/streak/pink-laptop.jfif" alt="Pastel pink coding laptop aesthetic icon" />
             </div>
           </div>
         </aside>

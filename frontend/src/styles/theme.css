@@ -189,6 +189,10 @@ button {
   background: var(--accent-sage);
 }
 
+.nav-progress-compact {
+  display: none;
+}
+
 /* HERO SECTION — Unmodified Leopard Image + Sweeping Calligraphic Locked In */
 .hero-section {
   position: relative;
@@ -200,7 +204,7 @@ button {
 .hero-frame {
   position: relative;
   width: 100%;
-  min-height: 440px;
+  min-height: 360px;
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
   align-items: center;
@@ -209,10 +213,21 @@ button {
 .hero-media {
   position: relative;
   height: 100%;
-  min-height: 440px;
+  min-height: 360px;
   display: flex;
   align-items: flex-end;
   justify-content: flex-start;
+  overflow: hidden;
+}
+
+.hero-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to right, transparent 76%, rgba(30, 3, 6, 0.72) 93%, #200306 100%),
+    linear-gradient(to bottom, #220404 0%, transparent 10%);
 }
 
 .hero-img {
@@ -224,7 +239,7 @@ button {
 }
 
 .hero-typography {
-  padding: 40px 58px 40px 16px;
+  padding: 36px 48px 42px 8px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -425,6 +440,13 @@ button {
   align-items: center;
   justify-content: center;
   gap: 12px;
+}
+
+.sticker-showcase--row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
 }
 
 .scrapbook-frame {
@@ -652,16 +674,18 @@ button {
   color: #5a2236;
 }
 
-/* Today AND Exam simultaneously */
+/* Today AND Exam simultaneously — soft sage double-ring around dusty rose pill */
 .cal-day-cell--today.cal-day-cell--exam {
-  background: linear-gradient(135deg, #dfe9d6 50%, #f7dbe5 50%);
+  background: #f7dbe5;
   border: 2px solid var(--accent-sage-deep);
+  box-shadow: inset 0 0 0 2px #dfe9d6;
 }
 
 /* Selected state */
 .cal-day-cell--selected {
-  box-shadow: 0 0 0 2.5px var(--accent-rose-deep);
+  box-shadow: 0 4px 12px rgba(139, 64, 92, 0.14), 0 0 0 2px var(--accent-rose-deep);
   background: #ffffff;
+  transform: translateY(-1px);
 }
 
 .cal-day-cell--today.cal-day-cell--selected {
@@ -847,6 +871,10 @@ button {
   color: #ffffff;
 }
 
+.custom-check--checked svg {
+  animation: checkPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .task-content {
   flex: 1;
 }
@@ -943,6 +971,36 @@ button {
   background: #dde8d2;
 }
 
+.pastel-btn--subtle {
+  background: var(--bg-cream);
+  border-color: var(--border-rose);
+  color: var(--text-body);
+  padding: 7px 14px;
+  font-size: 0.78rem;
+}
+
+.pastel-btn--subtle:hover {
+  background: var(--bg-blush);
+  color: var(--accent-rose-deep);
+}
+
+.pastel-date-pill {
+  flex: none;
+  min-width: 148px;
+  padding: 9px 14px;
+  background: var(--bg-cream);
+  border: 1px solid var(--border-rose);
+  color: var(--accent-rose-deep);
+  font-weight: 600;
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pastel-date-pill:hover {
+  background: var(--bg-blush);
+}
+
 /* Daily Summary Sidebar & Quote Collage */
 .daily-aside {
   display: flex;
@@ -988,15 +1046,232 @@ button {
   margin-top: 2px;
 }
 
+/* Cutesy Daily Streak Tracker Card */
+.streak-card {
+  background-color: var(--bg-cream);
+  background-size: 220px auto;
+  background-repeat: repeat;
+  border: 1.5px solid var(--border-rose);
+  border-radius: 26px;
+  padding: 20px 20px 18px;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.streak-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.streak-card__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+  font-weight: 600;
+  line-height: 1.05;
+  color: var(--text-ink);
+}
+
+.streak-cat-badge {
+  width: 52px;
+  height: 52px;
+  min-width: 52px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1.5px solid var(--border-rose);
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-sticker);
+}
+
+.streak-cat-badge img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.streak-hero-pill {
+  background-size: cover;
+  background-position: center;
+  border: 1.5px solid var(--border-rose);
+  border-radius: 18px;
+  padding: 13px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.streak-hero-pill__left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.streak-pill-icon {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--border-rose);
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.streak-pill-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.streak-hero-pill__label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--accent-rose-deep);
+}
+
+.streak-hero-pill__val {
+  font-family: var(--font-serif);
+  font-size: 1.85rem;
+  font-weight: 600;
+  line-height: 1.08;
+  color: var(--text-ink);
+}
+
+.streak-substats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.streak-mini-stat {
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--border-rose);
+  border-radius: 15px;
+  padding: 10px 12px;
+}
+
+.streak-mini-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.streak-mini-icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid var(--border-rose);
+  padding: 2px;
+  object-fit: contain;
+}
+
+.streak-mini-stat__val {
+  font-family: var(--font-serif);
+  font-size: 1.42rem;
+  font-weight: 600;
+  color: var(--text-ink);
+  margin-top: 2px;
+}
+
+.streak-mini-stat__val--sage {
+  color: var(--accent-sage-deep);
+}
+
+.streak-trail {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid var(--border-cream);
+  border-radius: 14px;
+  padding: 9px 12px;
+}
+
+.streak-trail__meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 7px;
+}
+
+.streak-dots-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+
+.streak-day-dot {
+  flex: 1;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: #f6e7ed;
+  border: 1px solid #e6c6d3;
+  transition: all 0.2s ease;
+}
+
+.streak-day-dot--done {
+  background: var(--accent-sage);
+  border-color: var(--accent-sage-deep);
+}
+
+.streak-day-dot--today {
+  box-shadow: 0 0 0 1.5px var(--accent-rose-deep);
+}
+
 /* Editorial Quote Collage Strip */
+.mindset-section {
+  background-size: 260px auto;
+  background-repeat: repeat;
+}
+
 .quote-collage-strip {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 22px;
+  align-items: stretch;
+}
+
+.quote-collage-strip .scrapbook-frame {
+  display: flex;
   align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 3;
+  padding: 12px;
+  background: #ffffff;
+}
+
+.quote-collage-strip .scrapbook-frame img {
+  max-width: 100%;
+  max-height: 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 /* PAGE 2 — SUBJECT PROGRESS (Editorial Alternating Blocks, NOT rigid SaaS grid) */
+.subject-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
 .subject-editorial-list {
   display: flex;
   flex-direction: column;
@@ -1099,6 +1374,7 @@ button {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+  animation: pageFadeIn 0.18s ease-out;
 }
 
 .unit-edit-box {
@@ -1233,6 +1509,16 @@ button {
   padding: 18px 20px;
 }
 
+.hitlist-card--feature {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--bg-blush);
+  text-align: center;
+}
+
 /* PAGE 4 — SELF-CARE TRACKER */
 .selfcare-layout {
   display: grid;
@@ -1343,6 +1629,7 @@ button {
   border-radius: 28px;
   padding: 28px 30px;
   box-shadow: var(--shadow-soft);
+  animation: modalEnter 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .credits-modal__header {
@@ -1474,15 +1761,18 @@ button {
   position: absolute;
   top: 7px;
   right: 8px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  transform: rotate(45deg);
   background: var(--accent-sage-deep);
-  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9);
 }
 
 .legend-swatch--event {
   background: var(--accent-sage-deep);
+  border-radius: 2px;
+  transform: rotate(45deg);
 }
 
 .date-modal {
@@ -1529,6 +1819,37 @@ button {
   }
 }
 
+@keyframes checkPop {
+  0% {
+    opacity: 0.4;
+    transform: scale(0.65);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes modalEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-fade,
+  .subject-units-drawer,
+  .credits-modal,
+  .custom-check--checked svg {
+    animation: none;
+  }
+}
+
 /* Responsive Breakpoints */
 @media (max-width: 960px) {
   .site-shell {
@@ -1542,12 +1863,16 @@ button {
 
   .hero-frame {
     grid-template-columns: 1fr;
-    min-height: 360px;
+    min-height: 340px;
   }
 
   .hero-media {
     min-height: 240px;
     justify-content: center;
+  }
+
+  .hero-media::after {
+    background: linear-gradient(to bottom, #220404 0%, transparent 10%, transparent 90%, #1d0206 100%);
   }
 
   .hero-img {
@@ -1595,7 +1920,13 @@ button {
   }
 
   .quote-collage-strip {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .top-nav {
+    position: static;
   }
 }
 
@@ -1615,6 +1946,20 @@ button {
   }
 
   .nav-progress-chip {
+    padding: 5px 10px;
+    font-size: 0.72rem;
+    gap: 6px;
+  }
+
+  .nav-progress-full {
     display: none;
+  }
+
+  .nav-progress-compact {
+    display: inline;
+  }
+
+  .quote-collage-strip {
+    grid-template-columns: 1fr;
   }
 }

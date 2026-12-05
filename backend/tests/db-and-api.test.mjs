@@ -190,3 +190,37 @@ test('HTTP API enforces validation, health checks, and never leaks stack traces'
     cleanupDir(dir);
   }
 });
+
+test('SQLite catalog sync removes obsolete schedule rows and updates metadata without losing user progress', () => {
+  const { dir, dbPath } = makeTempDbPath('catalog-sync');
+  try {
+    const store1 = createStudyDatabase(dbPath);
+    store1.setUnitCompletion('coa-u1', true);
+    store1.updateUnitMeta('analog2-u1', 'MOSFET Small Signal', 'Custom topics');
+    store1.setExtraTaskCompletion('2026-12-05-os-prac', true);
+    store1.addCustomTask({ date: '2026-12-04', title: 'Kept personal task', durationMinutes: 30 });
+
+    // Inject stale Dec 4 plan & stale subject window to simulate old catalog state
+    store1.db.prepare(
+      `INSERT INTO daily_plans (date, day_label, phase, total_hours, milestone, summary_note, unit_ids_json, created_at, updated_at)
+       VALUES ('2026-12-04', 'Old Day 1', 'pass1', 19.0, 'old', 'old', '["daa-u1"]', '2026-12-04T00:00:00Z', '2026-12-04T00:00:00Z')`
+    ).run();
+    store1.db.prepare(`UPDATE subjects SET pass1_window = 'Dec 3' WHERE id = 'coa'`).run();
+    store1.close();
+
+    const store2 = createStudyDatabase(dbPath);
+    const snap = store2.getSnapshot();
+    assert.deepEqual(snap.completedUnitIds, ['coa-u1']);
+    assert.equal(snap.customUnitMeta['analog2-u1'].title, 'MOSFET Small Signal');
+    assert.equal(snap.extraTaskCompletions['2026-12-05-os-prac'], true);
+    assert.equal(snap.customScheduleTasks['2026-12-04'][0].title, 'Kept personal task');
+
+    const oldPlan = store2.db.prepare("SELECT * FROM daily_plans WHERE date = '2026-12-04'").get();
+    assert.equal(oldPlan, undefined);
+    const coaSubj = store2.db.prepare("SELECT pass1_window FROM subjects WHERE id = 'coa'").get();
+    assert.equal(coaSubj.pass1_window, 'Dec 6 – Dec 7');
+    store2.close();
+  } finally {
+    cleanupDir(dir);
+  }
+});

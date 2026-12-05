@@ -43,8 +43,11 @@ export default function Navigation({ currentPage, onNavigate }) {
       <div className="nav-right-cluster">
         <div className="nav-progress-chip" title="Live overall syllabus completion">
           <span className="nav-progress-dot" aria-hidden="true" />
-          <span>
+          <span className="nav-progress-full">
             {overallProgress.completed} / {overallProgress.total} Units · {overallProgress.percentage}%
+          </span>
+          <span className="nav-progress-compact">
+            {overallProgress.completed}/{overallProgress.total} · {overallProgress.percentage}%
           </span>
         </div>
 

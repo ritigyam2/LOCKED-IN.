@@ -17,6 +17,7 @@ import {
   deriveSubjects,
   deriveOverallProgress,
   deriveDailyPlanDetails,
+  deriveStudyStreakStats,
 } from '../src/domain/progress.js';
 import {
   validateEventPayload,
@@ -63,17 +64,43 @@ test('canonical progress derivations synchronize subject, overall, and daily cou
   assert.equal(overall1.percentage, 2);
 
   const unitMap1 = Object.fromEntries(units1.map((u) => [u.id, u]));
-  const dec3 = deriveDailyPlanDetails({
-    dateISO: '2026-12-03',
+  const dec5 = deriveDailyPlanDetails({
+    dateISO: '2026-12-05',
     dailyPlans: DAILY_PLANS,
     unitMap: unitMap1,
     extraTaskCompletions: {},
     customScheduleTasks: {},
     exams: EXAMS,
   });
-  assert.equal(dec3.completedCount, 1);
-  assert.equal(dec3.allTasksCount, 8); // 6 COA units + 2 extra tasks
-  assert.equal(dec3.remainingCount, 7);
+  // Dec 5 has 6 OS + 3 DAA + 1 DCN = 10 units + 2 practice tasks = 12 tasks
+  assert.equal(dec5.completedCount, 0);
+  assert.equal(dec5.allTasksCount, 12);
+  assert.equal(dec5.remainingCount, 12);
+
+  // Verify every canonical unit (41) is scheduled once in Phase 1 (Dec 5 – Dec 8)
+  const pass1UnitIds = Object.values(DAILY_PLANS)
+    .filter((p) => p.phase === 'pass1')
+    .flatMap((p) => p.unitIds);
+  assert.equal(pass1UnitIds.length, 41);
+  assert.equal(new Set(pass1UnitIds).size, 41);
+  assert.equal(DAILY_PLANS['2026-12-03'], undefined);
+  assert.equal(DAILY_PLANS['2026-12-04'], undefined);
+  assert.equal(Object.keys(DAILY_PLANS).sort()[0], '2026-12-05');
+
+  // Verify study streak + studied hours derivation
+  const unitsStreak = deriveUnits(INITIAL_UNITS, ['os-u1', 'dcn-u2'], {});
+  const streak = deriveStudyStreakStats({
+    units: unitsStreak,
+    dailyPlans: DAILY_PLANS,
+    extraTaskCompletions: { '2026-12-05-os-prac': true },
+    customScheduleTasks: {},
+    todayISO: '2026-12-06',
+  });
+  assert.equal(streak.currentStreak, 2);
+  assert.equal(streak.longestStreak, 2);
+  // os-u1 (60m) + dcn-u2 (120m) + 2026-12-05-os-prac (120m) = 300m (5.0h)
+  assert.equal(streak.totalStudiedMinutes, 300);
+  assert.equal(streak.totalHours, 5);
 });
 
 test('schema validators reject malformed inputs and sanitize valid payloads', () => {

@@ -72,24 +72,19 @@ export default function Calendar() {
             Study Calendar <span className="section-script-accent">schedule</span>
           </h2>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '10px' }}>
-          <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ width: '88px', padding: '6px' }}>
-            <img src="/assets/icons/butterfly.jfif" alt="Pink watercolor butterfly sticker" />
-          </div>
-          <button
-            type="button"
-            className="pastel-btn pastel-btn--sage"
-            onClick={() => {
-              SoundManager.playClick();
-              const t = new Date(todayISO + 'T00:00:00');
-              setViewYear(t.getFullYear());
-              setViewMonth(t.getMonth());
-              setSelectedDate(todayISO);
-            }}
-          >
-            Jump to Today
-          </button>
-        </div>
+        <button
+          type="button"
+          className="pastel-btn pastel-btn--sage"
+          onClick={() => {
+            SoundManager.playClick();
+            const t = new Date(todayISO + 'T00:00:00');
+            setViewYear(t.getFullYear());
+            setViewMonth(t.getMonth());
+            setSelectedDate(todayISO);
+          }}
+        >
+          Jump to Today
+        </button>
       </div>
 
       <div className="calendar-wrapper">
@@ -172,7 +167,8 @@ export default function Calendar() {
               >
                 {hasEvents && <span className="cal-event-dot" aria-hidden="true" title="Personal event logged" />}
                 <span className="cal-day-num">{cell.day}</span>
-                {exam && <span className="cal-exam-tag">EXAM</span>}
+                {isToday && exam && <span className="cal-exam-tag">TODAY · EXAM</span>}
+                {!isToday && exam && <span className="cal-exam-tag">EXAM</span>}
                 {isToday && !exam && <span className="cal-today-tag">TODAY</span>}
                 {!exam && !isToday && hasPlan && <span className="cal-plan-dot" aria-hidden="true" />}
               </button>

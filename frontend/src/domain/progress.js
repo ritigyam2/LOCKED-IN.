@@ -1,4 +1,5 @@
 // Pure canonical progress & domain derivations (Single Source of Truth = unit completion state).
+import { addDaysISO } from '../../../shared/dateUtils.js';
 
 export function deriveUnits(initialUnits, completedUnitIds, customUnitMeta) {
   const doneSet = new Set(completedUnitIds || []);
@@ -79,5 +80,99 @@ export function deriveDailyPlanDetails({
     completedCount,
     remainingCount: Math.max(0, allTasksCount - completedCount),
     totalMinutes,
+  };
+}
+
+export function deriveStudyStreakStats({
+  units,
+  dailyPlans,
+  extraTaskCompletions,
+  customScheduleTasks,
+  todayISO,
+}) {
+  const unitMap = {};
+  let totalStudiedMinutes = 0;
+
+  for (const u of units || []) {
+    unitMap[u.id] = u;
+    if (u.completed) {
+      totalStudiedMinutes += u.estimatedMinutes || 0;
+    }
+  }
+
+  const activeDateSet = new Set();
+
+  for (const [dateISO, plan] of Object.entries(dailyPlans || {})) {
+    let hasCompleted = false;
+    for (const uid of plan.unitIds || []) {
+      if (unitMap[uid]?.completed) {
+        hasCompleted = true;
+        break;
+      }
+    }
+    for (const t of plan.extraTasks || []) {
+      if (extraTaskCompletions?.[t.id]) {
+        totalStudiedMinutes += t.durationMinutes || 0;
+        hasCompleted = true;
+      }
+    }
+    if (hasCompleted) {
+      activeDateSet.add(dateISO);
+    }
+  }
+
+  for (const [dateISO, tasks] of Object.entries(customScheduleTasks || {})) {
+    let hasCompletedCustom = false;
+    for (const ct of tasks || []) {
+      if (ct.completed) {
+        totalStudiedMinutes += ct.durationMinutes || 0;
+        hasCompletedCustom = true;
+      }
+    }
+    if (hasCompletedCustom) {
+      activeDateSet.add(dateISO);
+    }
+  }
+
+  const sortedActiveDates = Array.from(activeDateSet).sort();
+
+  let longestStreak = 0;
+  let running = 0;
+  let prev = null;
+  for (const d of sortedActiveDates) {
+    if (prev && addDaysISO(prev, 1) === d) {
+      running += 1;
+    } else {
+      running = 1;
+    }
+    if (running > longestStreak) longestStreak = running;
+    prev = d;
+  }
+
+  let currentStreak = 0;
+  if (todayISO) {
+    const yesterdayISO = addDaysISO(todayISO, -1);
+    let anchor = activeDateSet.has(todayISO)
+      ? todayISO
+      : activeDateSet.has(yesterdayISO)
+      ? yesterdayISO
+      : null;
+    while (anchor && activeDateSet.has(anchor)) {
+      currentStreak += 1;
+      anchor = addDaysISO(anchor, -1);
+    }
+  }
+
+  const totalHours = Math.round((totalStudiedMinutes / 60) * 10) / 10;
+  const scheduledDates = Object.keys(dailyPlans || {}).sort();
+
+  return {
+    currentStreak,
+    longestStreak,
+    totalStudiedMinutes,
+    totalHours,
+    activeDates: sortedActiveDates,
+    studiedToday: Boolean(todayISO && activeDateSet.has(todayISO)),
+    scheduledDates,
   };
 }
