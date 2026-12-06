@@ -16,6 +16,21 @@ import {
   deriveSubjects,
   deriveUnits,
 } from '../domain/progress';
+import {
+  DEFAULT_CYCLE_SETTINGS,
+  getCycleStatusSummary,
+  normalizeCycleSettings,
+  normalizePeriodLogs,
+} from '../../../shared/cycleTracker';
+import {
+  DEFAULT_ACTIVE_RUN,
+  DEFAULT_FOCUS_SETTINGS,
+  advancePhaseTransition,
+  computeRunProgress,
+  pauseFocusRun,
+  resumeFocusRun,
+  startFocusRun,
+} from '../../../shared/focusTimer';
 import { logStructuredError } from '../../../shared/logger';
 
 const StudyContext = createContext(null);
@@ -48,6 +63,37 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
   const [soundEnabled, setSoundEnabled] = useState(
     () => (initialSnapshot.soundEnabled !== undefined ? Boolean(initialSnapshot.soundEnabled) : true)
   );
+  const [cyclePeriods, setCyclePeriods] = useState(
+    () => normalizePeriodLogs(initialSnapshot.cyclePeriods ?? [])
+  );
+  const [cycleDailyLogs, setCycleDailyLogs] = useState(
+    () => initialSnapshot.cycleDailyLogs ?? {}
+  );
+  const [cycleSettings, setCycleSettings] = useState(
+    () => normalizeCycleSettings(initialSnapshot.cycleSettings ?? DEFAULT_CYCLE_SETTINGS)
+  );
+  const [focusSettings, setFocusSettings] = useState(() => ({
+    ...DEFAULT_FOCUS_SETTINGS,
+    ...(initialSnapshot.focusSettings ?? {}),
+    ambientMix: {
+      ...DEFAULT_FOCUS_SETTINGS.ambientMix,
+      ...(initialSnapshot.focusSettings?.ambientMix ?? {}),
+    },
+  }));
+  const [focusActiveRun, setFocusActiveRun] = useState(() => ({
+    ...DEFAULT_ACTIVE_RUN,
+    ...(initialSnapshot.focusActiveRun ?? {}),
+  }));
+  const [focusSessions, setFocusSessions] = useState(
+    () => initialSnapshot.focusSessions ?? []
+  );
+  const [focusGarden, setFocusGarden] = useState(
+    () => initialSnapshot.focusGarden ?? []
+  );
+  const [selectedSeedKey, setSelectedSeedKey] = useState('stargazer-lily');
+  const [focusNowMs, setFocusNowMs] = useState(() => Date.now());
+  const handledPhaseEndRef = useRef('');
+  const pausedFromPhaseRef = useRef('focus');
 
   const todayISO = getLocalTodayISO();
   const [selectedDate, setSelectedDate] = useState(todayISO);
@@ -67,6 +113,23 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
       setSoundEnabled(
         serverState.soundEnabled !== undefined ? Boolean(serverState.soundEnabled) : true
       );
+      setCyclePeriods(normalizePeriodLogs(serverState.cyclePeriods ?? []));
+      setCycleDailyLogs(serverState.cycleDailyLogs ?? {});
+      setCycleSettings(normalizeCycleSettings(serverState.cycleSettings ?? DEFAULT_CYCLE_SETTINGS));
+      setFocusSettings({
+        ...DEFAULT_FOCUS_SETTINGS,
+        ...(serverState.focusSettings ?? {}),
+        ambientMix: {
+          ...DEFAULT_FOCUS_SETTINGS.ambientMix,
+          ...(serverState.focusSettings?.ambientMix ?? {}),
+        },
+      });
+      setFocusActiveRun({
+        ...DEFAULT_ACTIVE_RUN,
+        ...(serverState.focusActiveRun ?? {}),
+      });
+      setFocusSessions(serverState.focusSessions ?? []);
+      setFocusGarden(serverState.focusGarden ?? []);
     });
     return () => {
       active = false;
@@ -89,6 +152,13 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
       habitLog,
       calendarEvents,
       soundEnabled,
+      cyclePeriods,
+      cycleDailyLogs,
+      cycleSettings,
+      focusSettings,
+      focusActiveRun,
+      focusSessions,
+      focusGarden,
     });
   }, [
     repository,
@@ -100,6 +170,13 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
     habitLog,
     calendarEvents,
     soundEnabled,
+    cyclePeriods,
+    cycleDailyLogs,
+    cycleSettings,
+    focusSettings,
+    focusActiveRun,
+    focusSessions,
+    focusGarden,
   ]);
 
   // Derived units, subjects, and overall progress (single canonical source = completedUnitIds)
@@ -131,9 +208,20 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
         dailyPlans: DAILY_PLANS,
         extraTaskCompletions,
         customScheduleTasks,
+        focusSessions,
         todayISO,
       }),
-    [units, extraTaskCompletions, customScheduleTasks, todayISO]
+    [units, extraTaskCompletions, customScheduleTasks, focusSessions, todayISO]
+  );
+
+  const cycleSummary = useMemo(
+    () =>
+      getCycleStatusSummary({
+        periodLogs: cyclePeriods,
+        settings: cycleSettings,
+        todayISO,
+      }),
+    [cyclePeriods, cycleSettings, todayISO]
   );
 
   const getDailyPlanDetails = (dateISO) =>
@@ -458,6 +546,312 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
     }
   };
 
+  // Cycle tracking actions
+  const logPeriodStart = (startDate, endDate = null) => {
+    hasMutatedLocallyRef.current = true;
+    try {
+      const clean = repository.upsertPeriodLog(startDate, endDate);
+      SoundManager.playSelfCareComplete();
+      setCyclePeriods((prev) => {
+        const filtered = prev.filter((p) => p.startDate !== clean.startDate);
+        return normalizePeriodLogs([...filtered, clean]);
+      });
+    } catch (err) {
+      logStructuredError('context.logPeriodStart', err, { startDate });
+    }
+  };
+
+  const removePeriodLog = (startDate) => {
+    hasMutatedLocallyRef.current = true;
+    SoundManager.playTaskUncheck();
+    setCyclePeriods((prev) => prev.filter((p) => p.startDate !== startDate));
+    try {
+      repository.deletePeriodLog(startDate);
+    } catch (err) {
+      logStructuredError('context.removePeriodLog', err, { startDate });
+    }
+  };
+
+  const saveCycleDailyLog = (dateISO, flow, symptoms, note) => {
+    hasMutatedLocallyRef.current = true;
+    try {
+      const clean = repository.saveCycleDailyLog(dateISO, flow, symptoms, note);
+      SoundManager.playClick();
+      setCycleDailyLogs((prev) => {
+        const next = { ...prev };
+        if (!clean.flow && clean.symptoms.length === 0 && !clean.note) {
+          delete next[dateISO];
+        } else {
+          next[dateISO] = { flow: clean.flow, symptoms: clean.symptoms, note: clean.note };
+        }
+        return next;
+      });
+    } catch (err) {
+      logStructuredError('context.saveCycleDailyLog', err, { dateISO });
+    }
+  };
+
+  const updateCycleSettings = (patch) => {
+    hasMutatedLocallyRef.current = true;
+    try {
+      const clean = repository.updateCycleSettings(patch);
+      SoundManager.playClick();
+      setCycleSettings((prev) => normalizeCycleSettings({ ...prev, ...clean }));
+    } catch (err) {
+      logStructuredError('context.updateCycleSettings', err);
+    }
+  };
+
+  // Focus Studio (Straight *A Girl) actions
+  const updateFocusSettings = (patch) => {
+    hasMutatedLocallyRef.current = true;
+    try {
+      const clean = repository.updateFocusSettings(patch);
+      setFocusSettings((prev) => ({
+        ...prev,
+        ...clean,
+        ambientMix: clean.ambientMix ? { ...prev.ambientMix, ...clean.ambientMix } : prev.ambientMix,
+      }));
+    } catch (err) {
+      logStructuredError('context.updateFocusSettings', err);
+    }
+  };
+
+  const saveFocusActiveRun = (runState) => {
+    hasMutatedLocallyRef.current = true;
+    try {
+      const clean = repository.saveFocusActiveRun(runState);
+      setFocusActiveRun(clean);
+      return clean;
+    } catch (err) {
+      logStructuredError('context.saveFocusActiveRun', err);
+      return null;
+    }
+  };
+
+  const clearFocusActiveRun = () => {
+    hasMutatedLocallyRef.current = true;
+    try {
+      const idle = repository.clearFocusActiveRun();
+      setFocusActiveRun(idle);
+      return idle;
+    } catch (err) {
+      logStructuredError('context.clearFocusActiveRun', err);
+      return DEFAULT_ACTIVE_RUN;
+    }
+  };
+
+  const recordFocusSession = (sessionInput, options = {}) => {
+    hasMutatedLocallyRef.current = true;
+    try {
+      const { session, gardenItem } = repository.recordFocusSession(sessionInput, options);
+      setFocusSessions((prev) => [session, ...prev]);
+      setFocusGarden((prev) => [gardenItem, ...prev]);
+      if (options.clearActiveRun) {
+        setFocusActiveRun((prev) => ({ ...DEFAULT_ACTIVE_RUN, mood: prev.mood || focusSettings.activeMood }));
+      }
+      return { session, gardenItem };
+    } catch (err) {
+      logStructuredError('context.recordFocusSession', err);
+      return null;
+    }
+  };
+
+  const deleteFocusSession = (sessionId) => {
+    hasMutatedLocallyRef.current = true;
+    try {
+      repository.deleteFocusSession(sessionId);
+      setFocusSessions((prev) => prev.filter((s) => s.id !== sessionId));
+      setFocusGarden((prev) => prev.filter((g) => g.sessionId !== sessionId));
+    } catch (err) {
+      logStructuredError('context.deleteFocusSession', err, { sessionId });
+    }
+  };
+
+  const updateFocusGardenItem = (gardenId, patch) => {
+    hasMutatedLocallyRef.current = true;
+    try {
+      const clean = repository.updateFocusGardenItem(gardenId, patch);
+      setFocusGarden((prev) =>
+        prev.map((item) => {
+          if (item.id !== gardenId) return item;
+          return {
+            ...item,
+            note: clean.note !== undefined ? clean.note : item.note || '',
+            wateredCount: (item.wateredCount ?? 0) + (clean.waterIncrement ? 1 : 0),
+          };
+        })
+      );
+    } catch (err) {
+      logStructuredError('context.updateFocusGardenItem', err, { gardenId });
+    }
+  };
+
+  // Live Epoch Timer Loop (runs across all pages so Focus Studio survives route switches cleanly)
+  const isTimerRunning =
+    focusActiveRun.phase === 'focus' ||
+    focusActiveRun.phase === 'short_break' ||
+    focusActiveRun.phase === 'long_break';
+
+  useEffect(() => {
+    if (!isTimerRunning) return undefined;
+    setFocusNowMs(Date.now());
+    const id = setInterval(() => {
+      setFocusNowMs(Date.now());
+    }, 250);
+    return () => clearInterval(id);
+  }, [isTimerRunning]);
+
+  const focusProgress = useMemo(
+    () => computeRunProgress(focusActiveRun, focusNowMs),
+    [focusActiveRun, focusNowMs]
+  );
+
+  // Automatic phase completion transition + SQLite session & garden logging
+  useEffect(() => {
+    if (!isTimerRunning || !focusActiveRun.phaseEndsAt || !focusProgress.isPhaseComplete) {
+      return;
+    }
+    const phaseKey = `${focusActiveRun.runId}-${focusActiveRun.currentCycle}-${focusActiveRun.phase}-${focusActiveRun.phaseEndsAt}`;
+    if (handledPhaseEndRef.current === phaseKey) return;
+    handledPhaseEndRef.current = phaseKey;
+
+    const nowMs = Date.now();
+    const { nextRun, completedFocusMinutes, finishedAllCycles } = advancePhaseTransition(
+      focusActiveRun,
+      nowMs
+    );
+
+    if (completedFocusMinutes > 0) {
+      recordFocusSession(
+        {
+          sessionDate: getLocalTodayISO(),
+          startedAt: focusActiveRun.phaseStartedAt || focusActiveRun.startedAt || new Date(nowMs).toISOString(),
+          endedAt: new Date(nowMs).toISOString(),
+          plannedMinutes: focusActiveRun.plannedFocusMin || completedFocusMinutes,
+          actualMinutes: completedFocusMinutes,
+          breakMinutes: finishedAllCycles ? 0 : focusActiveRun.plannedBreakMin || 10,
+          cyclesPlanned: focusActiveRun.cyclesPlanned || 1,
+          cyclesCompleted: focusActiveRun.currentCycle || 1,
+          taskTitle: focusActiveRun.taskTitle,
+          category: focusActiveRun.category,
+          subjectId: focusActiveRun.subjectId,
+          unitId: focusActiveRun.unitId,
+          mood: focusActiveRun.mood || focusSettings.activeMood,
+          status: 'completed',
+          exitReason: '',
+          distractionCount: focusActiveRun.distractionCount || 0,
+          preferredPlantKey: selectedSeedKey,
+        },
+        { clearActiveRun: finishedAllCycles }
+      );
+    }
+
+    if (finishedAllCycles) {
+      SoundManager.playDailyComplete();
+      if (completedFocusMinutes === 0) {
+        clearFocusActiveRun();
+      }
+    } else {
+      SoundManager.playTaskComplete();
+      saveFocusActiveRun(nextRun);
+    }
+  }, [
+    isTimerRunning,
+    focusActiveRun,
+    focusProgress.isPhaseComplete,
+    focusSettings.activeMood,
+  ]);
+
+  const startTimerSession = (config = {}) => {
+    SoundManager.playClick();
+    handledPhaseEndRef.current = '';
+    const nextRun = startFocusRun(
+      {
+        ...config,
+        mood: config.mood || focusSettings.activeMood,
+      },
+      Date.now()
+    );
+    pausedFromPhaseRef.current = nextRun.phase;
+    setFocusNowMs(Date.now());
+    saveFocusActiveRun(nextRun);
+    return nextRun;
+  };
+
+  const pauseTimerSession = () => {
+    if (!isTimerRunning) return;
+    SoundManager.playClick();
+    pausedFromPhaseRef.current = focusActiveRun.phase;
+    const paused = pauseFocusRun(focusActiveRun, Date.now());
+    saveFocusActiveRun(paused);
+  };
+
+  const resumeTimerSession = () => {
+    if (focusActiveRun.phase !== 'paused') return;
+    SoundManager.playClick();
+    const resumed = resumeFocusRun(
+      { ...focusActiveRun, pausedFromPhase: pausedFromPhaseRef.current || 'focus' },
+      Date.now()
+    );
+    setFocusNowMs(Date.now());
+    saveFocusActiveRun(resumed);
+  };
+
+  const stopTimerSession = ({ exitReason = 'Switched Task', logPartial = true } = {}) => {
+    SoundManager.playTaskUncheck();
+    const isFocusOrPausedFocus =
+      focusActiveRun.phase === 'focus' ||
+      (focusActiveRun.phase === 'paused' && pausedFromPhaseRef.current === 'focus');
+    const elapsedMins = Math.round((focusProgress.elapsedSeconds / 60) * 10) / 10;
+
+    if (logPartial && isFocusOrPausedFocus && elapsedMins >= 1) {
+      const nowISO = new Date().toISOString();
+      recordFocusSession(
+        {
+          sessionDate: getLocalTodayISO(),
+          startedAt: focusActiveRun.phaseStartedAt || focusActiveRun.startedAt || nowISO,
+          endedAt: nowISO,
+          plannedMinutes: focusActiveRun.plannedFocusMin || 50,
+          actualMinutes: elapsedMins,
+          breakMinutes: 0,
+          cyclesPlanned: focusActiveRun.cyclesPlanned || 1,
+          cyclesCompleted: Math.max(0, (focusActiveRun.currentCycle || 1) - 1),
+          taskTitle: focusActiveRun.taskTitle,
+          category: focusActiveRun.category,
+          subjectId: focusActiveRun.subjectId,
+          unitId: focusActiveRun.unitId,
+          mood: focusActiveRun.mood || focusSettings.activeMood,
+          status: exitReason === 'Finished Early' ? 'partial' : 'abandoned',
+          exitReason,
+          distractionCount: (focusActiveRun.distractionCount || 0) + (exitReason === 'Finished Early' ? 0 : 1),
+          preferredPlantKey: selectedSeedKey,
+        },
+        { clearActiveRun: true }
+      );
+      return;
+    }
+    clearFocusActiveRun();
+  };
+
+  const skipBreakToNextFocus = () => {
+    if (focusActiveRun.phase !== 'short_break' && focusActiveRun.phase !== 'long_break') {
+      return;
+    }
+    SoundManager.playClick();
+    const { nextRun } = advancePhaseTransition(focusActiveRun, Date.now());
+    setFocusNowMs(Date.now());
+    saveFocusActiveRun(nextRun);
+  };
+
+  const incrementFocusDistraction = () => {
+    if (!isTimerRunning && focusActiveRun.phase !== 'paused') return;
+    saveFocusActiveRun({
+      ...focusActiveRun,
+      distractionCount: (focusActiveRun.distractionCount || 0) + 1,
+    });
+  };
+
   const value = {
     todayISO,
     selectedDate,
@@ -485,6 +879,33 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
     addCalendarEvent,
     updateCalendarEvent,
     deleteCalendarEvent,
+    cyclePeriods,
+    cycleDailyLogs,
+    cycleSettings,
+    cycleSummary,
+    logPeriodStart,
+    removePeriodLog,
+    saveCycleDailyLog,
+    updateCycleSettings,
+    focusSettings,
+    focusActiveRun,
+    focusProgress,
+    focusSessions,
+    focusGarden,
+    selectedSeedKey,
+    setSelectedSeedKey,
+    updateFocusSettings,
+    saveFocusActiveRun,
+    clearFocusActiveRun,
+    recordFocusSession,
+    deleteFocusSession,
+    updateFocusGardenItem,
+    startTimerSession,
+    pauseTimerSession,
+    resumeTimerSession,
+    stopTimerSession,
+    skipBreakToNextFocus,
+    incrementFocusDistraction,
     soundEnabled,
     toggleSound,
     getDailyPlanDetails,

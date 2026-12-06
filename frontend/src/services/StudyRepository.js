@@ -3,6 +3,12 @@
 // from UI components.
 
 import { INITIAL_UNITS, INITIAL_HABITS, DAILY_PLANS } from '../data/studyData.js';
+import { DEFAULT_CYCLE_SETTINGS } from '../../../shared/cycleTracker.js';
+import {
+  DEFAULT_ACTIVE_RUN,
+  DEFAULT_FOCUS_SETTINGS,
+  selectGardenPlant,
+} from '../../../shared/focusTimer.js';
 import {
   CURRENT_SCHEMA_VERSION,
   assertValidBoolean,
@@ -12,8 +18,15 @@ import {
   sanitizeLegacyState,
   sanitizeString,
   validateCustomTaskPayload,
+  validateCycleDailyPayload,
+  validateCycleSettingsPayload,
   validateEventPayload,
+  validateFocusActiveRunPayload,
+  validateFocusSessionPayload,
+  validateFocusSettingsPayload,
+  validateGardenUpdatePayload,
   validateHabitPayload,
+  validatePeriodPayload,
 } from '../../../shared/validation.js';
 import { ErrorCategory, logEvent, logStructuredError } from '../../../shared/logger.js';
 
@@ -38,6 +51,13 @@ function getDefaultSnapshot() {
     habitLog: {},
     calendarEvents: {},
     soundEnabled: true,
+    cyclePeriods: [],
+    cycleDailyLogs: {},
+    cycleSettings: { ...DEFAULT_CYCLE_SETTINGS },
+    focusSettings: { ...DEFAULT_FOCUS_SETTINGS, ambientMix: { ...DEFAULT_FOCUS_SETTINGS.ambientMix } },
+    focusActiveRun: { ...DEFAULT_ACTIVE_RUN },
+    focusSessions: [],
+    focusGarden: [],
   };
 }
 
@@ -262,6 +282,10 @@ export class StudyRepository {
         Object.keys(snap.customScheduleTasks || {}).length > 0 ||
         Object.keys(snap.habitLog || {}).length > 0 ||
         Object.keys(snap.calendarEvents || {}).length > 0 ||
+        (snap.cyclePeriods?.length ?? 0) > 0 ||
+        Object.keys(snap.cycleDailyLogs || {}).length > 0 ||
+        (snap.focusSessions?.length ?? 0) > 0 ||
+        (snap.focusActiveRun && snap.focusActiveRun.phase !== 'idle') ||
         snap.soundEnabled === false);
 
     try {
@@ -464,6 +488,124 @@ export class StudyRepository {
       method: 'PATCH',
       endpoint: '/preferences',
       body: { key: 'soundEnabled', value: String(enabled) },
+    });
+  }
+
+  upsertPeriodLog(startDate, endDate = null) {
+    const clean = validatePeriodPayload({
+      id: `period-${startDate}`,
+      startDate,
+      endDate,
+    });
+    this._enqueueRemoteOp({
+      method: 'POST',
+      endpoint: '/cycle/periods',
+      body: clean,
+    });
+    return clean;
+  }
+
+  deletePeriodLog(startDate) {
+    assertValidDate(startDate, 'startDate');
+    this._enqueueRemoteOp({
+      method: 'DELETE',
+      endpoint: `/cycle/periods/${encodeURIComponent(startDate)}`,
+    });
+  }
+
+  saveCycleDailyLog(dateISO, flow = '', symptoms = [], note = '') {
+    const clean = validateCycleDailyPayload({ date: dateISO, flow, symptoms, note });
+    this._enqueueRemoteOp({
+      method: 'PUT',
+      endpoint: '/cycle/daily',
+      body: clean,
+    });
+    return clean;
+  }
+
+  updateCycleSettings(patch) {
+    const clean = validateCycleSettingsPayload(patch);
+    this._enqueueRemoteOp({
+      method: 'PATCH',
+      endpoint: '/cycle/settings',
+      body: clean,
+    });
+    return clean;
+  }
+
+  updateFocusSettings(patch) {
+    const clean = validateFocusSettingsPayload(patch);
+    this._enqueueRemoteOp({
+      method: 'PUT',
+      endpoint: '/focus/settings',
+      body: clean,
+    });
+    return clean;
+  }
+
+  saveFocusActiveRun(runState) {
+    const clean = validateFocusActiveRunPayload(runState);
+    this._enqueueRemoteOp({
+      method: 'PUT',
+      endpoint: '/focus/active-run',
+      body: clean,
+    });
+    return clean;
+  }
+
+  clearFocusActiveRun() {
+    this._enqueueRemoteOp({
+      method: 'DELETE',
+      endpoint: '/focus/active-run',
+    });
+    return { ...DEFAULT_ACTIVE_RUN };
+  }
+
+  recordFocusSession(sessionInput, { clearActiveRun = false } = {}) {
+    const id = sessionInput?.id ? assertValidId(sessionInput.id, 'sessionId') : createStableId('focus');
+    const clean = validateFocusSessionPayload({ ...sessionInput, id });
+    const plant = selectGardenPlant({
+      actualMinutes: clean.actualMinutes,
+      status: clean.status,
+      mood: clean.mood,
+      preferredPlantKey: clean.preferredPlantKey,
+    });
+    const gardenItem = {
+      id: createStableId('bloom'),
+      sessionId: id,
+      plantedDate: clean.sessionDate,
+      plantKey: plant.plantKey,
+      growthStage: plant.growthStage,
+      mood: clean.mood,
+      label: clean.taskTitle,
+      note: '',
+      wateredCount: 0,
+      createdAt: clean.endedAt,
+    };
+    this._enqueueRemoteOp({
+      method: 'POST',
+      endpoint: '/focus/sessions',
+      body: { ...clean, id, clearActiveRun: Boolean(clearActiveRun) },
+    });
+    return { session: { ...clean, id }, gardenItem };
+  }
+
+  updateFocusGardenItem(gardenId, patch) {
+    assertValidId(gardenId, 'gardenId');
+    const clean = validateGardenUpdatePayload(patch);
+    this._enqueueRemoteOp({
+      method: 'PATCH',
+      endpoint: `/focus/garden/${encodeURIComponent(gardenId)}`,
+      body: clean,
+    });
+    return clean;
+  }
+
+  deleteFocusSession(sessionId) {
+    assertValidId(sessionId, 'sessionId');
+    this._enqueueRemoteOp({
+      method: 'DELETE',
+      endpoint: `/focus/sessions/${encodeURIComponent(sessionId)}`,
     });
   }
 }

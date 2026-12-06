@@ -29,7 +29,7 @@ export default function EndSemPlanPage({ onSelectDateAndGoHome }) {
               End-Sem Master Plan <span className="section-script-accent">roadmap</span>
             </h1>
             <p className="section-lead">
-              Your complete December 5 – December 20, 2026 execution system (Day 1 – Day 16). First full coverage plus 3.0–3.5h/day closed-book question practice for all 41 units conclude before December 8 midnight; every pre-exam day drills that single exam exclusively.
+              Your complete December 6 (Day 1 · Starting From Scratch) – December 20 (Day 15), 2026 execution system. First-pass syllabus coverage across all 41 units (51.0h) plus 2.0h/day closed-book question-practice sprints across Dec 6 – Dec 9, 4:00 AM (57.0h total) conclude before December 9, 4:00 AM; every pre-exam day drills that single exam exclusively.
             </p>
           </div>
 
@@ -53,8 +53,8 @@ export default function EndSemPlanPage({ onSelectDateAndGoHome }) {
           <div className="hitlist-card">
             <span className="section-kicker">MIT-Grade 100/100 Protocol</span>
             <ul style={{ margin: '8px 0 0', paddingLeft: '18px', fontSize: '0.86rem', lineHeight: 1.65, color: 'var(--text-body)' }}>
-              <li><strong>Pass-1 Cutoff (Dec 5 – Dec 8 Midnight):</strong> All 41 units covered first-pass cleanly at 19.0h/day before exam mode starts Dec 9.</li>
-              <li><strong>3.0–3.5h/Day Active Question Practice:</strong> Zero passive rereading — learn, close notes, solve Tier-A numericals/traces, log mistakes into your Error Log.</li>
+              <li><strong>Fresh Start Dec 6 (Day 1) + Cutoff Dec 9, 4:00 AM:</strong> Start from scratch on Dec 6 and finish all 41 units cleanly at 19.0h/day across Dec 6 – Dec 9 (4:00 AM) (57.0h total) before switching to OS-only exam mode.</li>
+              <li><strong>2.0h/Day Closed-Book Question Sprints:</strong> Full Phase-1 priority on finishing syllabus (70% concept capture → 30% inline checks), capped by 2.0h/day closed-book Tier-A sprints logging mistakes into your Error Log.</li>
               <li><strong>Living Error Log Loop:</strong> Diagnose every weak derivation, formula, or trace and retest it the very next day.</li>
               <li><strong>Exclusive Exam-Eve + Morning Sweep:</strong> Day before each exam = 100% that exam ONLY; exam morning = 2.0h rapid entire-syllabus retrieval.</li>
             </ul>
@@ -84,8 +84,8 @@ export default function EndSemPlanPage({ onSelectDateAndGoHome }) {
       <section className="editorial-section">
         <div className="plan-filter-bar" role="group" aria-label="Filter study plan days">
           {[
-            { id: 'all', label: 'All Days (Dec 5 – Dec 20)' },
-            { id: 'pass1', label: 'Phase 1: Coverage + Practice (Dec 5 – Dec 8)' },
+            { id: 'all', label: 'All Days (Dec 6 – Dec 20)' },
+            { id: 'pass1', label: 'Phase 1: Coverage + Practice (Dec 6 – Dec 9, 4 AM)' },
             { id: 'pass2', label: 'Phase 2: Exam-Eve & Pass 2 (Dec 9 – Dec 20)' },
             { id: 'exams', label: 'Exam Days Only (7)' },
           ].map((btn) => (
@@ -138,7 +138,7 @@ export default function EndSemPlanPage({ onSelectDateAndGoHome }) {
                   <div className="roadmap-badges">
                     {isToday && <span className="mini-tag mini-tag--sage">Today</span>}
                     {exam && examSubj && <span className="mini-tag">Exam: {examSubj.shortName}</span>}
-                    {isDeadline && <span className="mini-tag mini-tag--butter">Pass-1 Cutoff</span>}
+                    {isDeadline && <span className="mini-tag mini-tag--butter">Pass-1 Cutoff (Dec 9, 4 AM)</span>}
                   </div>
 
                   <button

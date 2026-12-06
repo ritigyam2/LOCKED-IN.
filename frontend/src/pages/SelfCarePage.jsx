@@ -86,24 +86,24 @@ export default function SelfCarePage() {
                 <h2 className="daily-date-title">{formatDateHeading(viewDate)}</h2>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                <button type="button" className="pastel-btn" onClick={() => shiftDate(-1)}>
-                  Prev Day
+              <div className="selfcare-date-bar" role="group" aria-label="Self-care date navigation">
+                <button type="button" className="selfcare-date-btn" onClick={() => shiftDate(-1)}>
+                  &lsaquo; Prev
                 </button>
                 <input
                   type="date"
-                  className="pastel-input pastel-date-pill"
+                  className="selfcare-date-input"
                   value={viewDate}
                   onChange={(e) => e.target.value && setViewDate(e.target.value)}
                   aria-label="Select self-care date"
                 />
-                <button type="button" className="pastel-btn" onClick={() => shiftDate(1)}>
-                  Next Day
+                <button type="button" className="selfcare-date-btn" onClick={() => shiftDate(1)}>
+                  Next &rsaquo;
                 </button>
                 {viewDate !== todayISO && (
                   <button
                     type="button"
-                    className="pastel-btn pastel-btn--sage"
+                    className="selfcare-date-btn selfcare-date-btn--today"
                     onClick={() => {
                       SoundManager.playClick();
                       setViewDate(todayISO);

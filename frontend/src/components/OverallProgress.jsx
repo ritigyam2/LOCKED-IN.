@@ -45,7 +45,7 @@ export default function OverallProgress() {
 
           <p className="section-lead" style={{ marginTop: '14px', fontSize: '0.84rem' }}>
             Every unit you check off on Today’s Plan or Subject Progress updates this master bar immediately.
-            Pass-1 target: 41 / 41 units finished before December 8 midnight.
+            Pass-1 target: 41 / 41 units finished before December 9, 4:00 AM.
           </p>
         </div>
 

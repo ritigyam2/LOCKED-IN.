@@ -11,7 +11,7 @@ export default function StudyTask({
   onDelete,
 }) {
   return (
-    <div className={`task-row ${completed ? 'task-row--done' : ''}`}>
+    <div className={`task-row ${completed ? 'task-row--done' : ''} ${badge ? 'task-row--unit' : ''}`}>
       <button
         type="button"
         onClick={onToggle}

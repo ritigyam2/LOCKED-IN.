@@ -3,7 +3,9 @@ import { StudyProvider, useStudy } from './context/StudyContext';
 import { SoundManager } from './utils/SoundManager';
 import Navigation from './components/Navigation';
 import CreditsModal from './components/CreditsModal';
+import FloatingFocusMiniPill from './components/focus/FloatingFocusMiniPill';
 import HomePage from './pages/HomePage';
+import FocusPlannerPage from './pages/FocusPlannerPage';
 import SubjectProgressPage from './pages/SubjectProgressPage';
 import EndSemPlanPage from './pages/EndSemPlanPage';
 import SelfCarePage from './pages/SelfCarePage';
@@ -37,6 +39,7 @@ function AppShell() {
 
         <main>
           {currentPage === 'home' && <HomePage onNavigate={handleNavigate} />}
+          {currentPage === 'focus' && <FocusPlannerPage onNavigate={handleNavigate} />}
           {currentPage === 'subjects' && <SubjectProgressPage />}
           {currentPage === 'plan' && (
             <EndSemPlanPage onSelectDateAndGoHome={handleSelectDateAndGoHome} />
@@ -78,6 +81,11 @@ function AppShell() {
           SoundManager.playClick();
           setCreditsOpen(false);
         }}
+      />
+
+      <FloatingFocusMiniPill
+        currentPage={currentPage}
+        onOpenStudio={() => handleNavigate('focus')}
       />
     </div>
   );

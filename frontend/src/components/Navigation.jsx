@@ -3,6 +3,7 @@ import { useStudy } from '../context/StudyContext';
 
 const NAV_ITEMS = [
   { id: 'home', label: 'Home' },
+  { id: 'focus', label: 'Focus Studio' },
   { id: 'subjects', label: 'Subject Progress' },
   { id: 'plan', label: 'End-Sem Plan' },
   { id: 'selfcare', label: 'Self-Care' },

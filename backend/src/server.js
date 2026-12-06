@@ -185,6 +185,62 @@ export function createApiServer({ dbPath, distDir } = {}) {
         return sendJson(res, 200, store.setPreference(body?.key, body?.value));
       }
 
+      if (pathname === '/api/cycle/periods' && method === 'POST') {
+        const body = await readJsonBody(req);
+        return sendJson(res, 201, store.upsertPeriodLog(body));
+      }
+
+      if ((match = /^\/api\/cycle\/periods\/([^/]+)$/.exec(pathname)) && method === 'DELETE') {
+        const startDate = decodeURIComponent(match[1]);
+        return sendJson(res, 200, store.deletePeriodLog(startDate));
+      }
+
+      if (pathname === '/api/cycle/daily' && method === 'PUT') {
+        const body = await readJsonBody(req);
+        return sendJson(res, 200, store.setCycleDailyLog(body));
+      }
+
+      if (pathname === '/api/cycle/settings' && method === 'PATCH') {
+        const body = await readJsonBody(req);
+        return sendJson(res, 200, store.updateCycleSettings(body));
+      }
+
+      if (pathname === '/api/focus/summary' && method === 'GET') {
+        const range = urlObj.searchParams.get('range') || 'weekly';
+        const date = urlObj.searchParams.get('date') || undefined;
+        return sendJson(res, 200, store.getFocusSummary({ range, date }));
+      }
+
+      if (pathname === '/api/focus/settings' && (method === 'PUT' || method === 'PATCH')) {
+        const body = await readJsonBody(req);
+        return sendJson(res, 200, store.updateFocusSettings(body));
+      }
+
+      if (pathname === '/api/focus/active-run' && method === 'PUT') {
+        const body = await readJsonBody(req);
+        return sendJson(res, 200, store.upsertFocusActiveRun(body));
+      }
+
+      if (pathname === '/api/focus/active-run' && method === 'DELETE') {
+        return sendJson(res, 200, store.clearFocusActiveRun());
+      }
+
+      if (pathname === '/api/focus/sessions' && method === 'POST') {
+        const body = await readJsonBody(req);
+        return sendJson(res, 201, store.recordFocusSession(body));
+      }
+
+      if ((match = /^\/api\/focus\/sessions\/([^/]+)$/.exec(pathname)) && method === 'DELETE') {
+        const sessionId = decodeURIComponent(match[1]);
+        return sendJson(res, 200, store.deleteFocusSession(sessionId));
+      }
+
+      if ((match = /^\/api\/focus\/garden\/([^/]+)$/.exec(pathname)) && method === 'PATCH') {
+        const gardenId = decodeURIComponent(match[1]);
+        const body = await readJsonBody(req);
+        return sendJson(res, 200, store.updateFocusGardenItem(gardenId, body));
+      }
+
       if (pathname.startsWith('/api/')) {
         return sendJson(res, 404, {
           error: { category: ErrorCategory.VALIDATION, message: 'Endpoint not found' },

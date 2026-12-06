@@ -1,7 +1,7 @@
 // Centralized Source of Truth for LOCKED IN.
 // All subjects, units, exams, daily targets, and hit-lists are synchronized 100% with:
 // - SYLLABUS/* files
-// - ENDSEM_Study_Plan.pdf (Dec 5 – Dec 20, 2026 | Day 1 = Dec 5)
+// - ENDSEM_Study_Plan.pdf (Dec 6 Day 1 Starting From Scratch – Dec 20 Day 15, 2026 | Pass-1 Hard Cutoff: Dec 9, 4:00 AM)
 
 export const SUBJECTS = [
   {
@@ -13,7 +13,7 @@ export const SUBJECTS = [
     priorityRank: 1,
     totalUnits: 6,
     examDate: '2026-12-10',
-    pass1Window: 'Dec 5 (Day 1)',
+    pass1Window: 'Dec 6 (Day 1)',
     pass2Window: 'Dec 9 Full + Dec 10 AM',
     tint: 'butter',
   },
@@ -26,7 +26,7 @@ export const SUBJECTS = [
     priorityRank: 2,
     totalUnits: 5,
     examDate: '2026-12-11',
-    pass1Window: 'Dec 5 – Dec 6',
+    pass1Window: 'Dec 6 (Day 1)',
     pass2Window: 'Dec 10 PM + Dec 11 AM',
     tint: 'sage',
   },
@@ -39,7 +39,7 @@ export const SUBJECTS = [
     priorityRank: 3,
     totalUnits: 6,
     examDate: '2026-12-14',
-    pass1Window: 'Dec 5 – Dec 6',
+    pass1Window: 'Dec 6 – Dec 7',
     pass2Window: 'Dec 11 PM, Dec 12–13 + Dec 14 AM',
     tint: 'rose',
   },
@@ -52,7 +52,7 @@ export const SUBJECTS = [
     priorityRank: 4,
     totalUnits: 6,
     examDate: '2026-12-15',
-    pass1Window: 'Dec 6 – Dec 7',
+    pass1Window: 'Dec 7 (Day 2)',
     pass2Window: 'Dec 12 Buf + Dec 14 PM + Dec 15 AM',
     tint: 'blush',
   },
@@ -65,7 +65,7 @@ export const SUBJECTS = [
     priorityRank: 5,
     totalUnits: 7,
     examDate: '2026-12-17',
-    pass1Window: 'Dec 7 (Day 3)',
+    pass1Window: 'Dec 7 – Dec 8',
     pass2Window: 'Dec 15 PM + Dec 16 Full + Dec 17 AM',
     tint: 'cream',
   },
@@ -78,7 +78,7 @@ export const SUBJECTS = [
     priorityRank: 6,
     totalUnits: 6,
     examDate: '2026-12-20',
-    pass1Window: 'Dec 8 (Day 4)',
+    pass1Window: 'Dec 8 (Day 3)',
     pass2Window: 'Dec 17 PM Buf + Dec 19 PM + Dec 20 AM',
     tint: 'blush',
   },
@@ -91,22 +91,22 @@ export const SUBJECTS = [
     priorityRank: 7,
     totalUnits: 5,
     examDate: '2026-12-19',
-    pass1Window: 'Dec 8 (Day 4)',
+    pass1Window: 'Dec 8 – Dec 9 (4 AM)',
     pass2Window: 'Dec 18 Full + Dec 19 AM',
     tint: 'sage',
   },
 ];
 
 export const INITIAL_UNITS = [
-  // OS — 6 Units (Dec 5, 9.5h Pass-1 coverage)
+  // OS — 6 Units (Dec 6 Day 1, 8.25h Pass-1 coverage)
   {
     id: 'os-u1',
     subjectId: 'os',
     unitNumber: 1,
     title: 'Introduction to Operating Systems',
     topics: 'Hardware Review, OS Views, Types & Services, Computing Environments, Virtualization & Containerization, OS Structures & Operations, System Boot, Windows/Unix System Calls',
-    estimatedMinutes: 60,
-    plannedDates: ['2026-12-05'],
+    estimatedMinutes: 30,
+    plannedDates: ['2026-12-06'],
   },
   {
     id: 'os-u2',
@@ -114,8 +114,8 @@ export const INITIAL_UNITS = [
     unitNumber: 2,
     title: 'Process Management & Threads',
     topics: 'PCB, Process States, Context Switching, Schedulers, FCFS, SJF, SRTF, Priority, Round Robin, Priority RR, Multilevel & Feedback Queue, Rate Monotonic, EDF, Threads & Multi-Threading Models, Linux Case Study',
-    estimatedMinutes: 120,
-    plannedDates: ['2026-12-05'],
+    estimatedMinutes: 105,
+    plannedDates: ['2026-12-06'],
   },
   {
     id: 'os-u3',
@@ -124,7 +124,7 @@ export const INITIAL_UNITS = [
     title: 'IPC & Process Synchronization',
     topics: 'Shared Memory, Pipes & Named Pipes, Critical Section Problem, Race Condition, Producer-Consumer, Semaphores (Counting/Binary), Monitors, Peterson’s Solution, Bakery Algorithm, Classic Problems',
     estimatedMinutes: 90,
-    plannedDates: ['2026-12-05'],
+    plannedDates: ['2026-12-06'],
   },
   {
     id: 'os-u4',
@@ -132,8 +132,8 @@ export const INITIAL_UNITS = [
     unitNumber: 4,
     title: 'Deadlocks',
     topics: 'Deadlock Characterization, Necessary Conditions, Resource Allocation Graph, Deadlock Prevention, Avoidance (Safe State, RAG Algorithm, Banker’s Algorithm), Detection & Recovery',
-    estimatedMinutes: 90,
-    plannedDates: ['2026-12-05'],
+    estimatedMinutes: 75,
+    plannedDates: ['2026-12-06'],
   },
   {
     id: 'os-u5',
@@ -142,7 +142,7 @@ export const INITIAL_UNITS = [
     title: 'Memory Management',
     topics: 'Address Binding, Logical vs Physical Space, Swapping, Contiguous Allocation (First/Best/Worst Fit, Buddy System), Fragmentation, Paging, Hierarchical/Hashed/Inverted Page Tables, Virtual Memory, Demand Paging, Page Replacement & Belady’s Anomaly, Segmentation',
     estimatedMinutes: 120,
-    plannedDates: ['2026-12-05'],
+    plannedDates: ['2026-12-06'],
   },
   {
     id: 'os-u6',
@@ -150,19 +150,19 @@ export const INITIAL_UNITS = [
     unitNumber: 6,
     title: 'File Systems & Disk Scheduling',
     topics: 'File Concepts, Attributes, Operations & Access Methods, File System Mounting, Directory Structures, Disk Structure, Allocation (Contiguous, Linked, Indexed), Free Space Management, Disk Scheduling Algorithms',
-    estimatedMinutes: 90,
-    plannedDates: ['2026-12-05'],
+    estimatedMinutes: 75,
+    plannedDates: ['2026-12-06'],
   },
 
-  // DCN — 5 Units (Dec 5–6, 8.0h Pass-1 coverage)
+  // DCN — 5 Units (Dec 6 Day 1, 6.75h Pass-1 coverage)
   {
     id: 'dcn-u1',
     subjectId: 'dcn',
     unitNumber: 1,
     title: 'Basic of Computer Networking and Technologies',
     topics: 'OSI & TCP/IP Layered Architectures, LAN/WAN/MAN/PAN, Topologies, Devices & Cables, Gigabit Ethernet, Circuit/Message/Packet Switching, WiMAX, 5G & Performance Metrics',
-    estimatedMinutes: 60,
-    plannedDates: ['2026-12-05'],
+    estimatedMinutes: 30,
+    plannedDates: ['2026-12-06'],
   },
   {
     id: 'dcn-u2',
@@ -170,7 +170,7 @@ export const INITIAL_UNITS = [
     unitNumber: 2,
     title: 'Data Link Layer — Part 1 (LLC)',
     topics: 'Framing, Bit Stuffing/De-stuffing, Character Codes, Error Detection (VRC, Checksum, LRC, CRC), Forward Error Correction (Hamming Code), ARQ (Stop-and-Wait, Go-Back-N, Selective Repeat), HDLC & PPP',
-    estimatedMinutes: 120,
+    estimatedMinutes: 90,
     plannedDates: ['2026-12-06'],
   },
   {
@@ -179,7 +179,7 @@ export const INITIAL_UNITS = [
     unitNumber: 3,
     title: 'Data Link Layer — Part 2 (MAC)',
     topics: 'Channel Allocation, Multiple Access (TDMA, FDMA, CSMA, CSMA/CD, CSMA/CA), Hidden & Exposed Node Problems, Shared & Switched Ethernet, IEEE 802.3 & 802.11, 10GbE',
-    estimatedMinutes: 90,
+    estimatedMinutes: 75,
     plannedDates: ['2026-12-06'],
   },
   {
@@ -201,7 +201,7 @@ export const INITIAL_UNITS = [
     plannedDates: ['2026-12-06'],
   },
 
-  // DAA — 6 Units (Dec 5–6, 10.5h Pass-1 coverage)
+  // DAA — 6 Units (Dec 6–7, 9.25h Pass-1 coverage)
   {
     id: 'daa-u1',
     subjectId: 'daa',
@@ -209,7 +209,7 @@ export const INITIAL_UNITS = [
     title: 'Introduction to Algorithms & Recurrences',
     topics: 'Characteristics, Growth of Functions, Asymptotic Notations (O, Ω, Θ, o, ω), Best/Worst/Average Analysis, Iteration, Substitution, Recursion Tree & Extended Master Theorem',
     estimatedMinutes: 120,
-    plannedDates: ['2026-12-05'],
+    plannedDates: ['2026-12-06'],
   },
   {
     id: 'daa-u2',
@@ -217,8 +217,8 @@ export const INITIAL_UNITS = [
     unitNumber: 2,
     title: 'Algorithm Design Paradigm — Divide and Conquer',
     topics: 'Binary Search, Merge Sort & Quick Sort Time/Space Complexity, Strassen’s Matrix Multiplication, Maximum Subarray, Powering a Number, Celebrity Problem',
-    estimatedMinutes: 90,
-    plannedDates: ['2026-12-05'],
+    estimatedMinutes: 75,
+    plannedDates: ['2026-12-07'],
   },
   {
     id: 'daa-u3',
@@ -226,8 +226,8 @@ export const INITIAL_UNITS = [
     unitNumber: 3,
     title: 'Algorithm Design Paradigm — Greedy Method',
     topics: 'Fractional Knapsack, Activity Selection, Huffman Encoding, Interval Partitioning, Dijkstra’s Single Source Shortest Path, Kruskal’s & Prim’s MST Algorithms',
-    estimatedMinutes: 90,
-    plannedDates: ['2026-12-05'],
+    estimatedMinutes: 75,
+    plannedDates: ['2026-12-07'],
   },
   {
     id: 'daa-u4',
@@ -236,7 +236,7 @@ export const INITIAL_UNITS = [
     title: 'Algorithm Design Paradigm — Dynamic Programming',
     topics: '0/1 Knapsack, Matrix Chain Multiplication, Longest Common Subsequence, Optimal Binary Search Tree, Bellman-Ford, Travelling Salesman, Floyd-Warshall, D&C vs Greedy vs DP',
     estimatedMinutes: 120,
-    plannedDates: ['2026-12-06'],
+    plannedDates: ['2026-12-07'],
   },
   {
     id: 'daa-u5',
@@ -244,8 +244,8 @@ export const INITIAL_UNITS = [
     unitNumber: 5,
     title: 'Backtracking and Branch & Bound',
     topics: 'N-Queen Problem, Sum of Subsets, 0/1 Knapsack via Backtracking, FIFO/LIFO/LC Branch & Bound, 0/1 Knapsack & TSP via Branch & Bound',
-    estimatedMinutes: 90,
-    plannedDates: ['2026-12-06'],
+    estimatedMinutes: 75,
+    plannedDates: ['2026-12-07'],
   },
   {
     id: 'daa-u6',
@@ -253,19 +253,19 @@ export const INITIAL_UNITS = [
     unitNumber: 6,
     title: 'Maximum Flow, String Matching & Complexity Classes',
     topics: 'Ford-Fulkerson Method, Maximum Bipartite Matching, Chinese Remainder Theorem, Naive, Rabin-Karp, Finite Automata, KMP String Matching, P, NP, NP-Complete, NP-Hard',
-    estimatedMinutes: 120,
-    plannedDates: ['2026-12-06'],
+    estimatedMinutes: 90,
+    plannedDates: ['2026-12-07'],
   },
 
-  // COA — 6 Units (Dec 6–7, 9.5h Pass-1 coverage)
+  // COA — 6 Units (Dec 7 Day 2, 7.5h Pass-1 coverage)
   {
     id: 'coa-u1',
     subjectId: 'coa',
     unitNumber: 1,
     title: 'Digital Computer Basics, Data Representation & RTL',
     topics: 'CPU/Memory/I-O Blocks, Common Bus, Von Neumann & Harvard, Big/Little Endian, r/r-1 complements, Booth’s Multiplication, Fixed/Floating Point, RTL & Micro-operations',
-    estimatedMinutes: 90,
-    plannedDates: ['2026-12-06'],
+    estimatedMinutes: 60,
+    plannedDates: ['2026-12-07'],
   },
   {
     id: 'coa-u2',
@@ -273,8 +273,8 @@ export const INITIAL_UNITS = [
     unitNumber: 2,
     title: 'Instruction Formats, Addressing Modes & Stack Organization',
     topics: 'Three/Two/One/Zero-Address Instructions, General & Special Registers, Stack Organization, Memory/Register/I-O Instructions, Instruction & Interrupt Cycle, IA-32 & ARM',
-    estimatedMinutes: 90,
-    plannedDates: ['2026-12-06'],
+    estimatedMinutes: 60,
+    plannedDates: ['2026-12-07'],
   },
   {
     id: 'coa-u3',
@@ -282,7 +282,7 @@ export const INITIAL_UNITS = [
     unitNumber: 3,
     title: 'Hardwired & Microprogrammed Control Units',
     topics: 'Hardwired Control & Timing Signals, Control Memory, Address Sequencing, Microprogram Design, Hardwired vs Microprogrammed, RISC & CISC Processors',
-    estimatedMinutes: 60,
+    estimatedMinutes: 45,
     plannedDates: ['2026-12-07'],
   },
   {
@@ -300,7 +300,7 @@ export const INITIAL_UNITS = [
     unitNumber: 5,
     title: 'I/O Organization, Interrupts & DMA',
     topics: 'Peripheral Devices, I/O Bus vs Memory Bus, Interrupt Types, Programmed I/O, Interrupt-Initiated I/O, Direct Memory Access (DMA), Priority Interrupt, Input-Output Processor',
-    estimatedMinutes: 90,
+    estimatedMinutes: 75,
     plannedDates: ['2026-12-07'],
   },
   {
@@ -309,18 +309,18 @@ export const INITIAL_UNITS = [
     unitNumber: 6,
     title: 'Parallel Processing & Pipelining',
     topics: 'SISD, SIMD, MISD, MIMD, Shared vs Distributed Memory, Arithmetic & Four-Segment Instruction Pipeline, Resource/Data/Branch Conflicts, Throughput, ColdFire & Intel Pipelining',
-    estimatedMinutes: 120,
+    estimatedMinutes: 90,
     plannedDates: ['2026-12-07'],
   },
 
-  // Applied ML — 7 Units (Dec 7, 9.5h Pass-1 coverage)
+  // Applied ML — 7 Units (Dec 7–8, 8.0h Pass-1 coverage)
   {
     id: 'ml-u1',
     subjectId: 'ml',
     unitNumber: 1,
     title: 'Introduction to Machine Learning',
     topics: 'Overview & Applications, Supervised, Unsupervised & Reinforcement Learning, Python Libraries (NumPy, Pandas, Scikit-learn)',
-    estimatedMinutes: 60,
+    estimatedMinutes: 30,
     plannedDates: ['2026-12-07'],
   },
   {
@@ -329,7 +329,7 @@ export const INITIAL_UNITS = [
     unitNumber: 2,
     title: 'Loss Functions',
     topics: 'MSE, MAE, Huber Loss, Binary Cross-Entropy (Log Loss), Categorical & Sparse Categorical Cross-Entropy, Hinge Loss (SVM), Triplet Loss',
-    estimatedMinutes: 60,
+    estimatedMinutes: 45,
     plannedDates: ['2026-12-07'],
   },
   {
@@ -347,8 +347,8 @@ export const INITIAL_UNITS = [
     unitNumber: 4,
     title: 'Data Preprocessing',
     topics: 'Missing Data & Outliers, Feature Scaling, Encoding & Engineering, Dimensionality Reduction & Feature Selection, Cross-Validation, Oversampling & Undersampling',
-    estimatedMinutes: 60,
-    plannedDates: ['2026-12-07'],
+    estimatedMinutes: 45,
+    plannedDates: ['2026-12-08'],
   },
   {
     id: 'ml-u5',
@@ -357,7 +357,7 @@ export const INITIAL_UNITS = [
     title: 'Regression',
     topics: 'Simple/Multiple Linear Regression Proofs, Least Squares, MLE, R-squared, Overfitting & CV, Logistic Regression Proof, Partial/Standardized Coefficients, Ridge & Lasso Regularization',
     estimatedMinutes: 120,
-    plannedDates: ['2026-12-07'],
+    plannedDates: ['2026-12-08'],
   },
   {
     id: 'ml-u6',
@@ -365,8 +365,8 @@ export const INITIAL_UNITS = [
     unitNumber: 6,
     title: 'Classification',
     topics: 'KNN, Decision Trees, Information Gain & ID3, Bayesian Classifiers, Bagging, Boosting & Random Forests, Activation Functions, MLP & Backpropagation, SVM, ROC & AUC Curves',
-    estimatedMinutes: 120,
-    plannedDates: ['2026-12-07'],
+    estimatedMinutes: 105,
+    plannedDates: ['2026-12-08'],
   },
   {
     id: 'ml-u7',
@@ -374,18 +374,18 @@ export const INITIAL_UNITS = [
     unitNumber: 7,
     title: 'Clustering Techniques',
     topics: 'Similarity & Dissimilarity, Binary/Nominal/Ordinal Variables, Hierarchical Agglomerative Clustering (Linkage, Variance, Centroid), K-Means, K-Medoids, CLARA, DBSCAN',
-    estimatedMinutes: 90,
-    plannedDates: ['2026-12-07'],
+    estimatedMinutes: 75,
+    plannedDates: ['2026-12-08'],
   },
 
-  // Analog-2 — 6 Units (Dec 8, 9.0h Pass-1 coverage) — Syllabus not in SYLLABUS/; editable placeholders
+  // Analog-2 — 6 Units (Dec 8 Day 3, 6.0h Pass-1 coverage) — Syllabus not in SYLLABUS/; editable placeholders
   {
     id: 'analog2-u1',
     subjectId: 'analog2',
     unitNumber: 1,
     title: 'Unit 1 — Click to add Analog-2 syllabus topic',
     topics: 'No syllabus file in SYLLABUS/ for Analog-2. Edit this placeholder with your Unit 1 topics, derivations, and PYQ numericals.',
-    estimatedMinutes: 90,
+    estimatedMinutes: 60,
     plannedDates: ['2026-12-08'],
     isPlaceholder: true,
   },
@@ -395,7 +395,7 @@ export const INITIAL_UNITS = [
     unitNumber: 2,
     title: 'Unit 2 — Click to add Analog-2 syllabus topic',
     topics: 'No syllabus file in SYLLABUS/ for Analog-2. Edit this placeholder with your Unit 2 topics, derivations, and PYQ numericals.',
-    estimatedMinutes: 90,
+    estimatedMinutes: 60,
     plannedDates: ['2026-12-08'],
     isPlaceholder: true,
   },
@@ -405,7 +405,7 @@ export const INITIAL_UNITS = [
     unitNumber: 3,
     title: 'Unit 3 — Click to add Analog-2 syllabus topic',
     topics: 'No syllabus file in SYLLABUS/ for Analog-2. Edit this placeholder with your Unit 3 topics, derivations, and PYQ numericals.',
-    estimatedMinutes: 90,
+    estimatedMinutes: 60,
     plannedDates: ['2026-12-08'],
     isPlaceholder: true,
   },
@@ -415,7 +415,7 @@ export const INITIAL_UNITS = [
     unitNumber: 4,
     title: 'Unit 4 — Click to add Analog-2 syllabus topic',
     topics: 'No syllabus file in SYLLABUS/ for Analog-2. Edit this placeholder with your Unit 4 topics, derivations, and PYQ numericals.',
-    estimatedMinutes: 90,
+    estimatedMinutes: 60,
     plannedDates: ['2026-12-08'],
     isPlaceholder: true,
   },
@@ -425,7 +425,7 @@ export const INITIAL_UNITS = [
     unitNumber: 5,
     title: 'Unit 5 — Click to add Analog-2 syllabus topic',
     topics: 'No syllabus file in SYLLABUS/ for Analog-2. Edit this placeholder with your Unit 5 topics, derivations, and PYQ numericals.',
-    estimatedMinutes: 90,
+    estimatedMinutes: 60,
     plannedDates: ['2026-12-08'],
     isPlaceholder: true,
   },
@@ -435,19 +435,19 @@ export const INITIAL_UNITS = [
     unitNumber: 6,
     title: 'Unit 6 — Click to add Analog-2 syllabus topic',
     topics: 'No syllabus file in SYLLABUS/ for Analog-2. Edit this placeholder with your Unit 6 topics, derivations, and PYQ numericals.',
-    estimatedMinutes: 90,
+    estimatedMinutes: 60,
     plannedDates: ['2026-12-08'],
     isPlaceholder: true,
   },
 
-  // MPMC — 5 Units (Dec 8, 7.0h Pass-1 coverage)
+  // MPMC — 5 Units (Dec 8–Dec 9 4:00 AM, 5.25h Pass-1 coverage)
   {
     id: 'mpmc-u1',
     subjectId: 'mpmc',
     unitNumber: 1,
     title: 'Microprocessor Fundamentals',
     topics: 'Origins & Evolution, Classification, Memory Types, Interfacing Devices, Applications, Programming Languages, Von Neumann & Harvard Architecture, Internal Bus Organization, Control Signals',
-    estimatedMinutes: 60,
+    estimatedMinutes: 30,
     plannedDates: ['2026-12-08'],
   },
   {
@@ -456,7 +456,7 @@ export const INITIAL_UNITS = [
     unitNumber: 2,
     title: '8085 and 8086 Microprocessor',
     topics: '8085 Architecture, Pinout, Internal & Flag Registers, Bus Timings & Demultiplexing (AD0–AD7), Timing Diagrams, Machine Cycles, Addressing Modes, Memory Mapping, Interrupts, 8086 Pinout, Instructions & Assembler Directives',
-    estimatedMinutes: 120,
+    estimatedMinutes: 105,
     plannedDates: ['2026-12-08'],
   },
   {
@@ -465,7 +465,7 @@ export const INITIAL_UNITS = [
     unitNumber: 3,
     title: '8051 Microcontroller',
     topics: '8051 Family, Pin Configuration (89C52RD2), Internal RAM & ROM, Instruction Set & Assembly Programming, I/O & Addressing Modes, Timer/Counter Programming, Interrupt Programming, Embedded C',
-    estimatedMinutes: 90,
+    estimatedMinutes: 75,
     plannedDates: ['2026-12-08'],
   },
   {
@@ -474,7 +474,7 @@ export const INITIAL_UNITS = [
     unitNumber: 4,
     title: 'Peripherals & Interfacing',
     topics: '8155/8156 RAM, 8355/8755 ROM, 8255 PPI Initialization & Port I/O, 8253/8254 Programmable Interval Timer Modes, 8279 Keyboard & Display Interface, 8251 USART',
-    estimatedMinutes: 90,
+    estimatedMinutes: 75,
     plannedDates: ['2026-12-08'],
   },
   {
@@ -483,7 +483,7 @@ export const INITIAL_UNITS = [
     unitNumber: 5,
     title: 'ARM Microcontrollers',
     topics: 'ARM Cortex-M Architecture, Functional Units & Debug Support, General & Special Registers, Exceptions & Interrupts, Stack Operation, Reset Sequence, ARM-32 & ARM-64 Case Studies',
-    estimatedMinutes: 60,
+    estimatedMinutes: 30,
     plannedDates: ['2026-12-08'],
   },
 ];
@@ -498,70 +498,57 @@ export const EXAMS = [
   { id: 'exam-analog2', subjectId: 'analog2', date: '2026-12-20', label: 'Analog-2 Exam' },
 ];
 
-// Exact Daily Study Plan synchronized 100% with ENDSEM_Study_Plan.pdf (Dec 5 – Dec 20, 2026)
+// Exact Daily Study Plan synchronized 100% with ENDSEM_Study_Plan.pdf (Dec 6 Day 1 Starting From Scratch – Dec 20 Day 15, 2026)
 export const DAILY_PLANS = {
-  '2026-12-05': {
-    date: '2026-12-05',
-    dayLabel: 'Day 1 · OS Complete + DAA U1–U3 + DCN U1',
-    phase: 'pass1',
-    totalHours: 19.0,
-    milestone: '10 / 41 Units (24%) · OS Done',
-    summaryNote: '15.5h Pass-1 Coverage (all 6 OS units + DAA U1–U3 + DCN U1) + 3.5h closed-book Question Practice & Error-Log initialization.',
-    unitIds: ['os-u1', 'os-u2', 'os-u3', 'os-u4', 'os-u5', 'os-u6', 'daa-u1', 'daa-u2', 'daa-u3', 'dcn-u1'],
-    extraTasks: [
-      { id: '2026-12-05-os-prac', type: 'practice', title: 'OS Question Practice (3 Scheduling Gantt charts incl. RM/EDF, Banker’s safety table, 2 Page Replacement + 2 Disk sums, Producer-Consumer & Peterson closed-book)', durationMinutes: 120 },
-      { id: '2026-12-05-daa-prac', type: 'practice', title: 'DAA U1–U3 + DCN U1 Drill (5 Recurrences + Ext. Master Thm, Quicksort/Huffman/Kruskal/Dijkstra traces, OSI/TCP-IP stack from memory) + Initialize Error Log', durationMinutes: 90 },
-    ],
-  },
   '2026-12-06': {
     date: '2026-12-06',
-    dayLabel: 'Day 2 · DCN + DAA Complete + COA U1–U2',
+    dayLabel: 'Day 1 · Fresh Start · OS + DCN Complete + DAA U1',
     phase: 'pass1',
     totalHours: 19.0,
-    milestone: '19 / 41 Units (46%) · DCN + DAA Done',
-    summaryNote: '15.5h Pass-1 Coverage (finish DCN U2–U5 & DAA U4–U6 + launch COA U1–U2) + 3.5h Question Practice & Day 1 Error-Log attack.',
-    unitIds: ['dcn-u2', 'dcn-u3', 'dcn-u4', 'dcn-u5', 'daa-u4', 'daa-u5', 'daa-u6', 'coa-u1', 'coa-u2'],
+    milestone: '12 / 41 Units (29%) · OS + DCN Done',
+    summaryNote: '17.0h Pass-1 Coverage from scratch (all 6 OS units + all 5 DCN units + DAA U1) + 2.0h closed-book Question-Practice Sprint.',
+    unitIds: ['os-u1', 'os-u2', 'os-u3', 'os-u4', 'os-u5', 'os-u6', 'dcn-u1', 'dcn-u2', 'dcn-u3', 'dcn-u4', 'dcn-u5', 'daa-u1'],
     extraTasks: [
-      { id: '2026-12-06-dcn-prac', type: 'practice', title: 'DCN Question Practice (2 CRC division + 1 Hamming correction + 2 ARQ efficiency + 3 CIDR Subnetting/Supernetting + Dijkstra/Bellman-Ford table)', durationMinutes: 90 },
-      { id: '2026-12-06-daa-prac', type: 'practice', title: 'DAA U4–U6 Practice (1 MCM + 1 LCS + 1 Floyd DP table closed-book, KMP failure table & 1 Ford-Fulkerson cut)', durationMinutes: 75 },
-      { id: '2026-12-06-errlog', type: 'practice', title: 'Day 1 Error-Log Retest (OS/DAA gaps) + COA Booth’s signed multiplication trace & 3-addr encoding', durationMinutes: 45 },
+      { id: '2026-12-06-os-prac', type: 'practice', title: 'OS Question Sprint (2 Scheduling Gantt charts + 1 Banker’s safety table + 2 Page Replacement traces + Disk C-SCAN + Producer-Consumer pseudocode)', durationMinutes: 60 },
+      { id: '2026-12-06-dcn-prac', type: 'practice', title: 'DCN Question Sprint (1 CRC division + 1 Hamming correction + 1 ARQ GBN math + 2 CIDR Subnetting problems)', durationMinutes: 45 },
+      { id: '2026-12-06-daa-prac', type: 'practice', title: 'DAA U1 Sprint (3 Recurrences via Recursion Tree & Ext. Master Thm)', durationMinutes: 15 },
     ],
   },
   '2026-12-07': {
     date: '2026-12-07',
-    dayLabel: 'Day 3 · COA + Applied ML Complete',
+    dayLabel: 'Day 2 · DAA + COA Complete + ML U1–U3',
     phase: 'pass1',
     totalHours: 19.0,
-    milestone: '30 / 41 Units (73%) · All 5 Majors Done',
-    summaryNote: '16.0h Pass-1 Coverage (COA U3–U6 End-Sem Core + all 7 Applied ML units) + 3.0h closed-book Question Practice & Day 2 Error-Log retest.',
-    unitIds: ['coa-u3', 'coa-u4', 'coa-u5', 'coa-u6', 'ml-u1', 'ml-u2', 'ml-u3', 'ml-u4', 'ml-u5', 'ml-u6', 'ml-u7'],
+    milestone: '26 / 41 Units (63%) · DAA + COA Done',
+    summaryNote: '17.0h Pass-1 Coverage (finish DAA U2–U6 + all 6 COA units + launch ML U1–U3) + 2.0h closed-book Question Sprint & Day 1 Error-Log retest.',
+    unitIds: ['daa-u2', 'daa-u3', 'daa-u4', 'daa-u5', 'daa-u6', 'coa-u1', 'coa-u2', 'coa-u3', 'coa-u4', 'coa-u5', 'coa-u6', 'ml-u1', 'ml-u2', 'ml-u3'],
     extraTasks: [
-      { id: '2026-12-07-coa-prac', type: 'practice', title: 'COA U3–U6 Question Practice (2 Cache tag/index/offset & AMAT numericals + 1 Pipeline stall/speedup + redraw DMA & CU diagrams)', durationMinutes: 60 },
-      { id: '2026-12-07-ml-prac', type: 'practice', title: 'ML U2–U7 Practice (Write 8 Losses & Adam/Momentum closed-book + 1 ID3 Info Gain tree + 1 Backprop update + 1 ROC + 1 K-Means/HAC trace)', durationMinutes: 75 },
-      { id: '2026-12-07-errlog', type: 'practice', title: 'Spaced Retrieval & Day 2 Error-Log Retest (DCN/DAA errors + 15-min OS Scheduling/Banker’s check)', durationMinutes: 45 },
+      { id: '2026-12-07-daa-prac', type: 'practice', title: 'DAA U2–U6 Sprint (Huffman & Dijkstra trace + 1 MCM + 1 LCS DP table closed-book, N-Queen state tree, KMP pi-table, Ford-Fulkerson cut)', durationMinutes: 45 },
+      { id: '2026-12-07-coa-prac', type: 'practice', title: 'COA U1–U6 Sprint (1 Booth’s trace + 2 Cache tag/index/offset numericals + 1 Pipeline stall speedup)', durationMinutes: 45 },
+      { id: '2026-12-07-ml-errlog', type: 'practice', title: 'ML U2–U3 + Day 1 Error-Log Retest (Write 8 losses & 7 optimizers from memory + retest Day 1 OS/DCN errors)', durationMinutes: 30 },
     ],
   },
   '2026-12-08': {
     date: '2026-12-08',
-    dayLabel: 'Day 4 · PASS-1 HARD DEADLINE (Analog-2 + MPMC)',
+    dayLabel: 'Day 3 (into Dec 9, 4:00 AM Cutoff) · ML U4–U7 + Analog-2 + MPMC',
     phase: 'pass1',
     totalHours: 19.0,
-    milestone: '41 / 41 Units · 100% Pass-1 Done',
-    summaryNote: '16.0h Pass-1 Coverage (Analog-2 U1–U6 + MPMC U1–U5) + 3.0h Question Practice & OS Pre-Exam Warmup before midnight cutoff.',
-    unitIds: ['analog2-u1', 'analog2-u2', 'analog2-u3', 'analog2-u4', 'analog2-u5', 'analog2-u6', 'mpmc-u1', 'mpmc-u2', 'mpmc-u3', 'mpmc-u4', 'mpmc-u5'],
+    milestone: '41 / 41 Units · 100% Pass-1 Done (Dec 9, 4 AM)',
+    summaryNote: '17.0h Pass-1 Coverage (ML U4–U7 + Analog-2 U1–U6 + MPMC U1–U5, with Dec 9 12:00 AM–4:00 AM finishing MPMC U3–U5) + 2.0h Pass-1 Question Sprint before 4:00 AM cutoff.',
+    unitIds: ['ml-u4', 'ml-u5', 'ml-u6', 'ml-u7', 'analog2-u1', 'analog2-u2', 'analog2-u3', 'analog2-u4', 'analog2-u5', 'analog2-u6', 'mpmc-u1', 'mpmc-u2', 'mpmc-u3', 'mpmc-u4', 'mpmc-u5'],
     extraTasks: [
-      { id: '2026-12-08-a2-prac', type: 'practice', title: 'Analog-2 Practice Drill (Closed-book key derivations/transfer functions + 1 circuit numerical per unit from class notes)', durationMinutes: 60 },
-      { id: '2026-12-08-mpmc-prac', type: 'practice', title: 'MPMC Practice Drill (Draw 8085 timing diagram + write 8255 Mode-0/BSR & 8253 control words + 8051 timer assembly/C loop closed-book)', durationMinutes: 75 },
-      { id: '2026-12-08-errlog', type: 'practice', title: 'Day 3 ML/COA Error-Log Retest + 20-min OS Exam-Eve Readiness Check', durationMinutes: 45 },
+      { id: '2026-12-08-ml-prac', type: 'practice', title: 'ML U4–U7 Sprint (Regression proof skeletons + 1 ID3 Info Gain tree + 1 Backprop update + K-Means/HAC trace)', durationMinutes: 45 },
+      { id: '2026-12-08-a2mpmc-prac', type: 'practice', title: 'Analog-2 + MPMC Sprint (Closed-book re-derive Analog-2 key expressions + draw 8085 timing diagram + 8255/8253 control words + 8051 timer delay)', durationMinutes: 60 },
+      { id: '2026-12-08-errlog', type: 'practice', title: 'Error-Log & OS Warmup (Clear Day 2 errors + preview Dec 9 OS Blitz checklist before 4:00 AM sleep)', durationMinutes: 15 },
     ],
   },
   '2026-12-09': {
     date: '2026-12-09',
-    dayLabel: 'Day 5 · Pre-Exam Day · OS ONLY',
+    dayLabel: 'Day 4 · Pre-Exam Day · OS ONLY',
     phase: 'pass2',
     totalHours: 18.5,
     milestone: 'Day Before OS Exam (100% OS)',
-    summaryNote: 'Entire day dedicated exclusively to OS aggressive active retrieval, Tier-A numerical blitzes, 2 full timed mocks, and Error-Log repair.',
+    summaryNote: 'Recovery sleep 4:00 AM – 8:00 AM after Pass-1 cutoff, then entire day dedicated exclusively to OS aggressive active retrieval, Tier-A numerical blitzes, 2 full timed mocks, and Error-Log repair.',
     unitIds: [],
     extraTasks: [
       { id: '2026-12-09-os-blitz', type: 'pass2', title: 'OS T-24h Problem Blitz (Scheduling incl. RM/EDF, Banker’s Safety + RAG, Paging/Buddy/Page Replacement, Disk Scheduling without notes)', durationMinutes: 360 },
@@ -572,7 +559,7 @@ export const DAILY_PLANS = {
   },
   '2026-12-10': {
     date: '2026-12-10',
-    dayLabel: 'Day 6 · OS EXAM -> DCN ONLY',
+    dayLabel: 'Day 5 · OS EXAM -> DCN ONLY',
     phase: 'pass2',
     totalHours: 18.5,
     milestone: 'Exam #1: OS · Then 100% DCN Only',
@@ -587,7 +574,7 @@ export const DAILY_PLANS = {
   },
   '2026-12-11': {
     date: '2026-12-11',
-    dayLabel: 'Day 7 · DCN EXAM -> DAA Pass-2 Kickoff',
+    dayLabel: 'Day 6 · DCN EXAM -> DAA Pass-2 Kickoff',
     phase: 'pass2',
     totalHours: 18.0,
     milestone: 'Exam #2: DCN · Launch DAA Pass-2',
@@ -602,7 +589,7 @@ export const DAILY_PLANS = {
   },
   '2026-12-12': {
     date: '2026-12-12',
-    dayLabel: 'Day 8 · Gap Day · COA Buffer + DAA U4–U6',
+    dayLabel: 'Day 7 · Gap Day · COA Buffer + DAA U4–U6',
     phase: 'pass2',
     totalHours: 18.5,
     milestone: 'DAA T-48h + COA 0-Gap Buffer',
@@ -617,7 +604,7 @@ export const DAILY_PLANS = {
   },
   '2026-12-13': {
     date: '2026-12-13',
-    dayLabel: 'Day 9 · Pre-DAA Day · DAA ONLY',
+    dayLabel: 'Day 8 · Pre-DAA Day · DAA ONLY',
     phase: 'pass2',
     totalHours: 18.5,
     milestone: 'Day Before DAA Exam (100% DAA)',
@@ -632,7 +619,7 @@ export const DAILY_PLANS = {
   },
   '2026-12-14': {
     date: '2026-12-14',
-    dayLabel: 'Day 10 · DAA EXAM -> COA ONLY',
+    dayLabel: 'Day 9 · DAA EXAM -> COA ONLY',
     phase: 'pass2',
     totalHours: 18.5,
     milestone: 'Exam #3: DAA · Then 100% COA Only',
@@ -647,7 +634,7 @@ export const DAILY_PLANS = {
   },
   '2026-12-15': {
     date: '2026-12-15',
-    dayLabel: 'Day 11 · COA EXAM -> Applied ML Kickoff',
+    dayLabel: 'Day 10 · COA EXAM -> Applied ML Kickoff',
     phase: 'pass2',
     totalHours: 18.5,
     milestone: 'Exam #4: COA · Launch ML Pass-2',
@@ -662,7 +649,7 @@ export const DAILY_PLANS = {
   },
   '2026-12-16': {
     date: '2026-12-16',
-    dayLabel: 'Day 12 · Pre-ML Day · Applied ML ONLY',
+    dayLabel: 'Day 11 · Pre-ML Day · Applied ML ONLY',
     phase: 'pass2',
     totalHours: 18.5,
     milestone: 'Day Before ML Exam (100% ML)',
@@ -677,7 +664,7 @@ export const DAILY_PLANS = {
   },
   '2026-12-17': {
     date: '2026-12-17',
-    dayLabel: 'Day 13 · ML EXAM -> Analog-2 Buffer',
+    dayLabel: 'Day 12 · ML EXAM -> Analog-2 Buffer',
     phase: 'pass2',
     totalHours: 18.5,
     milestone: 'Exam #5: Applied ML · Protect Analog-2',
@@ -692,7 +679,7 @@ export const DAILY_PLANS = {
   },
   '2026-12-18': {
     date: '2026-12-18',
-    dayLabel: 'Day 14 · Pre-MPMC Day · MPMC ONLY',
+    dayLabel: 'Day 13 · Pre-MPMC Day · MPMC ONLY',
     phase: 'pass2',
     totalHours: 18.5,
     milestone: 'Day Before MPMC Exam (100% MPMC)',
@@ -707,7 +694,7 @@ export const DAILY_PLANS = {
   },
   '2026-12-19': {
     date: '2026-12-19',
-    dayLabel: 'Day 15 · MPMC EXAM -> ANALOG-2 ONLY',
+    dayLabel: 'Day 14 · MPMC EXAM -> ANALOG-2 ONLY',
     phase: 'pass2',
     totalHours: 18.5,
     milestone: 'Exam #6: MPMC · Then 100% Analog-2',
@@ -722,7 +709,7 @@ export const DAILY_PLANS = {
   },
   '2026-12-20': {
     date: '2026-12-20',
-    dayLabel: 'Day 16 · FINAL EXAM · Analog - 2',
+    dayLabel: 'Day 15 · FINAL EXAM · Analog - 2',
     phase: 'pass2',
     totalHours: 4.5,
     milestone: 'Exam #7: Analog-2 · All 7 End-Sems Done',

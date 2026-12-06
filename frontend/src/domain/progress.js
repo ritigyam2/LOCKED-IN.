@@ -88,6 +88,7 @@ export function deriveStudyStreakStats({
   dailyPlans,
   extraTaskCompletions,
   customScheduleTasks,
+  focusSessions = [],
   todayISO,
 }) {
   const unitMap = {};
@@ -131,6 +132,14 @@ export function deriveStudyStreakStats({
     }
     if (hasCompletedCustom) {
       activeDateSet.add(dateISO);
+    }
+  }
+
+  for (const session of focusSessions || []) {
+    const mins = Math.round(Number(session?.actualMinutes) || 0);
+    if (mins > 0 && typeof session?.sessionDate === 'string' && session.sessionDate.length === 10) {
+      totalStudiedMinutes += mins;
+      activeDateSet.add(session.sessionDate);
     }
   }
 

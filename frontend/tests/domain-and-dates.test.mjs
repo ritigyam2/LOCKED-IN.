@@ -23,8 +23,16 @@ import {
   validateEventPayload,
   validateCustomTaskPayload,
   validateHabitPayload,
+  validatePeriodPayload,
+  validateCycleDailyPayload,
+  validateCycleSettingsPayload,
   sanitizeLegacyState,
 } from '../../shared/validation.js';
+import {
+  buildCycleDayMap,
+  computeCycleStats,
+  getCycleStatusSummary,
+} from '../../shared/cycleTracker.js';
 
 test('dateUtils validates real calendar dates and prevents UTC shift', () => {
   assert.equal(isValidISODate('2026-12-04'), true);
@@ -64,20 +72,21 @@ test('canonical progress derivations synchronize subject, overall, and daily cou
   assert.equal(overall1.percentage, 2);
 
   const unitMap1 = Object.fromEntries(units1.map((u) => [u.id, u]));
-  const dec5 = deriveDailyPlanDetails({
-    dateISO: '2026-12-05',
+  const dec6 = deriveDailyPlanDetails({
+    dateISO: '2026-12-06',
     dailyPlans: DAILY_PLANS,
     unitMap: unitMap1,
     extraTaskCompletions: {},
     customScheduleTasks: {},
     exams: EXAMS,
   });
-  // Dec 5 has 6 OS + 3 DAA + 1 DCN = 10 units + 2 practice tasks = 12 tasks
-  assert.equal(dec5.completedCount, 0);
-  assert.equal(dec5.allTasksCount, 12);
-  assert.equal(dec5.remainingCount, 12);
+  // Dec 6 Day 1 has OS (6u) + DCN (5u) + DAA U1 = 12 units + 3 sprint tasks = 15 tasks (19.0h = 1140m)
+  assert.equal(dec6.completedCount, 0);
+  assert.equal(dec6.allTasksCount, 15);
+  assert.equal(dec6.remainingCount, 15);
+  assert.equal(dec6.totalMinutes, 1140);
 
-  // Verify every canonical unit (41) is scheduled once in Phase 1 (Dec 5 – Dec 8)
+  // Verify every canonical unit (41) is scheduled once in Phase 1 (Dec 6 – Dec 9 4AM cutoff)
   const pass1UnitIds = Object.values(DAILY_PLANS)
     .filter((p) => p.phase === 'pass1')
     .flatMap((p) => p.unitIds);
@@ -85,22 +94,23 @@ test('canonical progress derivations synchronize subject, overall, and daily cou
   assert.equal(new Set(pass1UnitIds).size, 41);
   assert.equal(DAILY_PLANS['2026-12-03'], undefined);
   assert.equal(DAILY_PLANS['2026-12-04'], undefined);
-  assert.equal(Object.keys(DAILY_PLANS).sort()[0], '2026-12-05');
+  assert.equal(DAILY_PLANS['2026-12-05'], undefined);
+  assert.equal(Object.keys(DAILY_PLANS).sort()[0], '2026-12-06');
 
-  // Verify study streak + studied hours derivation
-  const unitsStreak = deriveUnits(INITIAL_UNITS, ['os-u1', 'dcn-u2'], {});
+  // Verify study streak + studied hours derivation across Dec 6 & Dec 7
+  const unitsStreak = deriveUnits(INITIAL_UNITS, ['os-u1', 'daa-u2'], {});
   const streak = deriveStudyStreakStats({
     units: unitsStreak,
     dailyPlans: DAILY_PLANS,
-    extraTaskCompletions: { '2026-12-05-os-prac': true },
+    extraTaskCompletions: { '2026-12-06-os-prac': true },
     customScheduleTasks: {},
-    todayISO: '2026-12-06',
+    todayISO: '2026-12-07',
   });
   assert.equal(streak.currentStreak, 2);
   assert.equal(streak.longestStreak, 2);
-  // os-u1 (60m) + dcn-u2 (120m) + 2026-12-05-os-prac (120m) = 300m (5.0h)
-  assert.equal(streak.totalStudiedMinutes, 300);
-  assert.equal(streak.totalHours, 5);
+  // os-u1 (30m) + daa-u2 (75m) + 2026-12-06-os-prac (60m) = 165m (2.8h)
+  assert.equal(streak.totalStudiedMinutes, 165);
+  assert.equal(streak.totalHours, 2.8);
 });
 
 test('schema validators reject malformed inputs and sanitize valid payloads', () => {
@@ -145,4 +155,56 @@ test('sanitizeLegacyState cleans invalid records while preserving valid v1 data'
   assert.equal(clean.calendarEvents['2026-12-10'].length, 1);
   assert.equal(clean.calendarEvents['2026-02-30'], undefined);
   assert.equal(clean.soundEnabled, false);
+});
+
+test('cycle tracker predicts all 4 phase starts across year boundaries and adapts average length', () => {
+  // Single logged start -> default 28-day cycle, 5-day period
+  const logs1 = [{ startDate: '2026-12-03', endDate: null }];
+  const { dayMap } = buildCycleDayMap({
+    periodLogs: logs1,
+    settings: { cycleLengthDays: 28, periodLengthDays: 5, lutealLengthDays: 14 },
+    rangeStartISO: '2026-12-01',
+    rangeEndISO: '2027-01-31',
+  });
+
+  // Cycle 0 (logged) phase starts
+  assert.equal(dayMap['2026-12-03'].phaseStart, 'menstrual');
+  assert.equal(dayMap['2026-12-03'].isPeriodLogged, true);
+  assert.equal(dayMap['2026-12-07'].isPeriodLogged, true);
+  assert.equal(dayMap['2026-12-08'].phaseStart, 'follicular');
+  assert.equal(dayMap['2026-12-15'].phaseStart, 'ovulation'); // Day 13 = (28-14+1)-2 = 13 -> Dec 15
+  assert.equal(dayMap['2026-12-17'].isOvulationPeak, true);
+  assert.equal(dayMap['2026-12-19'].phaseStart, 'luteal');
+
+  // Cycle 1 crosses Dec 31 -> Jan 4 predicted menstrual window
+  assert.equal(dayMap['2026-12-31'].phaseStart, 'menstrual');
+  assert.equal(dayMap['2026-12-31'].isPeriodPredicted, true);
+  assert.equal(dayMap['2027-01-01'].isPeriodPredicted, true);
+  assert.equal(dayMap['2027-01-04'].isPeriodPredicted, true);
+  assert.equal(dayMap['2027-01-05'].phaseStart, 'follicular');
+
+  // Adaptive average calculation from 2 logged periods 30 days apart
+  const logs2 = [
+    { startDate: '2026-11-03', endDate: '2026-11-06' },
+    { startDate: '2026-12-03', endDate: null },
+  ];
+  const stats = computeCycleStats(logs2, { autoCalculateCycleLength: true, cycleLengthDays: 28 });
+  assert.equal(stats.effectiveCycleLength, 30);
+  assert.equal(stats.isAdaptiveAverage, true);
+
+  const summary = getCycleStatusSummary({
+    periodLogs: logs2,
+    settings: { autoCalculateCycleLength: true },
+    todayISO: '2026-12-06',
+  });
+  assert.equal(summary.hasLogs, true);
+  assert.equal(summary.todayInfo.cycleDay, 4);
+  assert.equal(summary.nextPeriodDate, '2027-01-02');
+  assert.equal(summary.daysUntilNextPeriod, 27);
+
+  // Validation guards
+  assert.equal(validatePeriodPayload({ startDate: '2026-12-03', endDate: '2026-12-07' }).endDate, '2026-12-07');
+  assert.throws(() => validatePeriodPayload({ startDate: '2026-12-10', endDate: '2026-12-08' }));
+  assert.throws(() => validateCycleDailyPayload({ date: '2026-12-06', flow: 'extreme' }));
+  assert.throws(() => validateCycleSettingsPayload({ cycleLengthDays: 99 }));
 });

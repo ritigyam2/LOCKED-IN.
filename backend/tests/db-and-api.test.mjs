@@ -184,6 +184,47 @@ test('HTTP API enforces validation, health checks, and never leaks stack traces'
       body: JSON.stringify({ completed: true }),
     });
     assert.equal(missingUnit.status, 404);
+
+    // Cycle period log + daily symptoms + settings round-trip
+    const pRes = await fetch(`${base}/cycle/periods`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ startDate: '2026-12-03', endDate: '2026-12-07' }),
+    });
+    assert.equal(pRes.status, 201);
+
+    const dRes = await fetch(`${base}/cycle/daily`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date: '2026-12-03', flow: 'medium', symptoms: ['Cramps', 'Calm'], note: 'Hydrate warm' }),
+    });
+    assert.equal(dRes.status, 200);
+
+    const sRes = await fetch(`${base}/cycle/settings`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ cycleLengthDays: 29, showOnCalendar: true }),
+    });
+    assert.equal(sRes.status, 200);
+
+    const stateAfterCycle = await (await fetch(`${base}/state`)).json();
+    assert.equal(stateAfterCycle.cyclePeriods.length, 1);
+    assert.equal(stateAfterCycle.cyclePeriods[0].startDate, '2026-12-03');
+    assert.equal(stateAfterCycle.cycleDailyLogs['2026-12-03'].flow, 'medium');
+    assert.deepEqual(stateAfterCycle.cycleDailyLogs['2026-12-03'].symptoms, ['Cramps', 'Calm']);
+    assert.equal(stateAfterCycle.cycleSettings.cycleLengthDays, 29);
+
+    const badCycle = await fetch(`${base}/cycle/periods`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ startDate: '2026-12-10', endDate: '2026-12-05' }),
+    });
+    assert.equal(badCycle.status, 400);
+
+    const delPeriod = await fetch(`${base}/cycle/periods/2026-12-03`, { method: 'DELETE' });
+    assert.equal(delPeriod.status, 200);
+    const stateAfterDel = await (await fetch(`${base}/state`)).json();
+    assert.equal(stateAfterDel.cyclePeriods.length, 0);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     store.close();
@@ -197,7 +238,7 @@ test('SQLite catalog sync removes obsolete schedule rows and updates metadata wi
     const store1 = createStudyDatabase(dbPath);
     store1.setUnitCompletion('coa-u1', true);
     store1.updateUnitMeta('analog2-u1', 'MOSFET Small Signal', 'Custom topics');
-    store1.setExtraTaskCompletion('2026-12-05-os-prac', true);
+    store1.setExtraTaskCompletion('2026-12-06-os-prac', true);
     store1.addCustomTask({ date: '2026-12-04', title: 'Kept personal task', durationMinutes: 30 });
 
     // Inject stale Dec 4 plan & stale subject window to simulate old catalog state
@@ -212,13 +253,13 @@ test('SQLite catalog sync removes obsolete schedule rows and updates metadata wi
     const snap = store2.getSnapshot();
     assert.deepEqual(snap.completedUnitIds, ['coa-u1']);
     assert.equal(snap.customUnitMeta['analog2-u1'].title, 'MOSFET Small Signal');
-    assert.equal(snap.extraTaskCompletions['2026-12-05-os-prac'], true);
+    assert.equal(snap.extraTaskCompletions['2026-12-06-os-prac'], true);
     assert.equal(snap.customScheduleTasks['2026-12-04'][0].title, 'Kept personal task');
 
     const oldPlan = store2.db.prepare("SELECT * FROM daily_plans WHERE date = '2026-12-04'").get();
     assert.equal(oldPlan, undefined);
     const coaSubj = store2.db.prepare("SELECT pass1_window FROM subjects WHERE id = 'coa'").get();
-    assert.equal(coaSubj.pass1_window, 'Dec 6 – Dec 7');
+    assert.equal(coaSubj.pass1_window, 'Dec 7 (Day 2)');
     store2.close();
   } finally {
     cleanupDir(dir);

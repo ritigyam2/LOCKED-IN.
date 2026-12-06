@@ -130,7 +130,7 @@ export default function DailyPlan({ onNavigate }) {
             <div style={{ padding: '18px 0' }}>
               <p className="section-lead">
                 No scheduled End-Sem plan entry for this date. Select any date from{' '}
-                <strong>December 5 to December 20, 2026</strong> on the calendar above, or add a personal study task below.
+                <strong>December 6 to December 20, 2026</strong> on the calendar above, or add a personal study task below.
               </p>
             </div>
           )}
@@ -242,7 +242,7 @@ export default function DailyPlan({ onNavigate }) {
             aria-label="Study consistency and streak tracker"
             style={{
               backgroundImage:
-                "linear-gradient(rgba(255, 253, 249, 0.78), rgba(252, 243, 246, 0.85)), url('/assets/streak/streak-stars.jfif')",
+                "linear-gradient(rgba(255, 253, 249, 0.86), rgba(252, 243, 246, 0.91)), url('/assets/streak/streak-stars.jfif')",
             }}
           >
             <div className="streak-card__header">
@@ -313,9 +313,9 @@ export default function DailyPlan({ onNavigate }) {
               </div>
             </div>
 
-            <div className="streak-trail" aria-label="Dec 5 to Dec 20 daily streak dots">
+            <div className="streak-trail" aria-label="Dec 6 to Dec 20 daily streak dots">
               <div className="streak-trail__meta">
-                <span>Dec 5 – Dec 20 Tracker</span>
+                <span>Dec 6 – Dec 20 Tracker</span>
                 <span>{streakStats.activeDates.length} / {streakStats.scheduledDates.length} Active</span>
               </div>
               <div className="streak-dots-row">
