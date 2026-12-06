@@ -312,6 +312,27 @@ export function createStudyDatabase(dbPath = DEFAULT_DB_PATH) {
     if (!gardenCols.has('watered_count')) {
       db.exec('ALTER TABLE focus_garden_items ADD COLUMN watered_count INTEGER NOT NULL DEFAULT 0;');
     }
+    const settingsCols = new Set(db.prepare('PRAGMA table_info(focus_settings)').all().map((c) => c.name));
+    if (!settingsCols.has('environment_mode')) {
+      db.exec("ALTER TABLE focus_settings ADD COLUMN environment_mode TEXT NOT NULL DEFAULT 'default';");
+    }
+    if (!settingsCols.has('studio_v2_json')) {
+      db.exec("ALTER TABLE focus_settings ADD COLUMN studio_v2_json TEXT NOT NULL DEFAULT '{}';");
+    }
+    const runCols = new Set(db.prepare('PRAGMA table_info(focus_active_run)').all().map((c) => c.name));
+    if (!runCols.has('dial_image_id')) {
+      db.exec("ALTER TABLE focus_active_run ADD COLUMN dial_image_id TEXT NOT NULL DEFAULT '';");
+    }
+    if (!runCols.has('session_intention')) {
+      db.exec("ALTER TABLE focus_active_run ADD COLUMN session_intention TEXT NOT NULL DEFAULT '';");
+    }
+    if (!runCols.has('mode_meta_json')) {
+      db.exec("ALTER TABLE focus_active_run ADD COLUMN mode_meta_json TEXT NOT NULL DEFAULT '{}';");
+    }
+    const sessCols = new Set(db.prepare('PRAGMA table_info(focus_sessions)').all().map((c) => c.name));
+    if (!sessCols.has('mode_meta_json')) {
+      db.exec("ALTER TABLE focus_sessions ADD COLUMN mode_meta_json TEXT NOT NULL DEFAULT '{}';");
+    }
 
     withTransaction(() => {
       db.prepare('INSERT OR IGNORE INTO schema_meta (key, value) VALUES (?, ?)').run(
@@ -597,6 +618,14 @@ export function createStudyDatabase(dbPath = DEFAULT_DB_PATH) {
         // ignore invalid json gracefully
       }
     }
+    let parsedStudioV2 = { ...DEFAULT_FOCUS_SETTINGS.studioV2 };
+    if (fsRow?.studio_v2_json) {
+      try {
+        parsedStudioV2 = { ...parsedStudioV2, ...JSON.parse(fsRow.studio_v2_json) };
+      } catch {
+        // ignore invalid json gracefully
+      }
+    }
     const focusSettings = fsRow
       ? {
           dailyGoalHours: fsRow.daily_goal_hours,
@@ -605,13 +634,27 @@ export function createStudyDatabase(dbPath = DEFAULT_DB_PATH) {
           defaultLongBreakMin: fsRow.default_long_break_min,
           defaultCycles: fsRow.default_cycles,
           activeMood: fsRow.active_mood,
+          environmentMode: fsRow.environment_mode || 'default',
           strictModeDefault: fsRow.strict_mode_default === 1,
           ambientMix: parsedAmbient,
           youtubeUrl: fsRow.youtube_url || '',
+          studioV2: parsedStudioV2,
         }
-      : { ...DEFAULT_FOCUS_SETTINGS, ambientMix: { ...DEFAULT_FOCUS_SETTINGS.ambientMix } };
+      : {
+          ...DEFAULT_FOCUS_SETTINGS,
+          ambientMix: { ...DEFAULT_FOCUS_SETTINGS.ambientMix },
+          studioV2: { ...DEFAULT_FOCUS_SETTINGS.studioV2 },
+        };
 
     const activeRow = db.prepare('SELECT * FROM focus_active_run WHERE id = 1').get();
+    let activeModeMeta = {};
+    if (activeRow?.mode_meta_json) {
+      try {
+        activeModeMeta = JSON.parse(activeRow.mode_meta_json) || {};
+      } catch {
+        activeModeMeta = {};
+      }
+    }
     const focusActiveRun = activeRow
       ? {
           runId: activeRow.run_id || '',
@@ -631,31 +674,45 @@ export function createStudyDatabase(dbPath = DEFAULT_DB_PATH) {
           cyclesPlanned: activeRow.cycles_planned,
           currentCycle: activeRow.current_cycle,
           distractionCount: activeRow.distraction_count ?? 0,
+          dialImageId: activeRow.dial_image_id || '',
+          sessionIntention: activeRow.session_intention || '',
+          modeMeta: activeModeMeta,
         }
       : { ...DEFAULT_ACTIVE_RUN };
 
     const focusSessionRows = db
       .prepare('SELECT * FROM focus_sessions ORDER BY started_at DESC, created_at DESC LIMIT 500')
       .all();
-    const focusSessions = focusSessionRows.map((r) => ({
-      id: r.id,
-      sessionDate: r.session_date,
-      startedAt: r.started_at,
-      endedAt: r.ended_at,
-      plannedMinutes: r.planned_minutes,
-      actualMinutes: r.actual_minutes,
-      breakMinutes: r.break_minutes,
-      cyclesPlanned: r.cycles_planned,
-      cyclesCompleted: r.cycles_completed,
-      taskTitle: r.task_title,
-      category: r.category,
-      subjectId: r.subject_id || null,
-      unitId: r.unit_id || null,
-      mood: r.mood,
-      status: r.status,
-      exitReason: r.exit_reason || '',
-      distractionCount: r.distraction_count ?? 0,
-    }));
+    const focusSessions = focusSessionRows.map((r) => {
+      let modeMeta = {};
+      if (r.mode_meta_json) {
+        try {
+          modeMeta = JSON.parse(r.mode_meta_json) || {};
+        } catch {
+          modeMeta = {};
+        }
+      }
+      return {
+        id: r.id,
+        sessionDate: r.session_date,
+        startedAt: r.started_at,
+        endedAt: r.ended_at,
+        plannedMinutes: r.planned_minutes,
+        actualMinutes: r.actual_minutes,
+        breakMinutes: r.break_minutes,
+        cyclesPlanned: r.cycles_planned,
+        cyclesCompleted: r.cycles_completed,
+        taskTitle: r.task_title,
+        category: r.category,
+        subjectId: r.subject_id || null,
+        unitId: r.unit_id || null,
+        mood: r.mood,
+        status: r.status,
+        exitReason: r.exit_reason || '',
+        distractionCount: r.distraction_count ?? 0,
+        modeMeta,
+      };
+    });
 
     const gardenRows = db
       .prepare('SELECT * FROM focus_garden_items ORDER BY created_at DESC LIMIT 200')
@@ -994,6 +1051,14 @@ export function createStudyDatabase(dbPath = DEFAULT_DB_PATH) {
         // ignore invalid JSON
       }
     }
+    let currentStudioV2 = { ...DEFAULT_FOCUS_SETTINGS.studioV2 };
+    if (currentRow?.studio_v2_json) {
+      try {
+        currentStudioV2 = { ...currentStudioV2, ...JSON.parse(currentRow.studio_v2_json) };
+      } catch {
+        // ignore invalid JSON
+      }
+    }
     const merged = {
       dailyGoalHours: patch.dailyGoalHours ?? currentRow?.daily_goal_hours ?? DEFAULT_FOCUS_SETTINGS.dailyGoalHours,
       defaultFocusMin: patch.defaultFocusMin ?? currentRow?.default_focus_min ?? DEFAULT_FOCUS_SETTINGS.defaultFocusMin,
@@ -1002,18 +1067,20 @@ export function createStudyDatabase(dbPath = DEFAULT_DB_PATH) {
         patch.defaultLongBreakMin ?? currentRow?.default_long_break_min ?? DEFAULT_FOCUS_SETTINGS.defaultLongBreakMin,
       defaultCycles: patch.defaultCycles ?? currentRow?.default_cycles ?? DEFAULT_FOCUS_SETTINGS.defaultCycles,
       activeMood: patch.activeMood ?? currentRow?.active_mood ?? DEFAULT_FOCUS_SETTINGS.activeMood,
+      environmentMode: patch.environmentMode ?? currentRow?.environment_mode ?? DEFAULT_FOCUS_SETTINGS.environmentMode,
       strictModeDefault:
         patch.strictModeDefault ??
         (currentRow ? currentRow.strict_mode_default === 1 : DEFAULT_FOCUS_SETTINGS.strictModeDefault),
       ambientMix: patch.ambientMix ? { ...currentMix, ...patch.ambientMix } : currentMix,
       youtubeUrl: patch.youtubeUrl !== undefined ? patch.youtubeUrl : currentRow?.youtube_url || '',
+      studioV2: patch.studioV2 ? { ...currentStudioV2, ...patch.studioV2 } : currentStudioV2,
     };
     const now = new Date().toISOString();
     db.prepare(`
       INSERT INTO focus_settings
         (id, daily_goal_hours, default_focus_min, default_break_min, default_long_break_min, default_cycles,
-         active_mood, strict_mode_default, ambient_mix_json, youtube_url, updated_at)
-      VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         active_mood, environment_mode, strict_mode_default, ambient_mix_json, youtube_url, studio_v2_json, updated_at)
+      VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         daily_goal_hours = excluded.daily_goal_hours,
         default_focus_min = excluded.default_focus_min,
@@ -1021,9 +1088,11 @@ export function createStudyDatabase(dbPath = DEFAULT_DB_PATH) {
         default_long_break_min = excluded.default_long_break_min,
         default_cycles = excluded.default_cycles,
         active_mood = excluded.active_mood,
+        environment_mode = excluded.environment_mode,
         strict_mode_default = excluded.strict_mode_default,
         ambient_mix_json = excluded.ambient_mix_json,
         youtube_url = excluded.youtube_url,
+        studio_v2_json = excluded.studio_v2_json,
         updated_at = excluded.updated_at
     `).run(
       merged.dailyGoalHours,
@@ -1032,9 +1101,11 @@ export function createStudyDatabase(dbPath = DEFAULT_DB_PATH) {
       merged.defaultLongBreakMin,
       merged.defaultCycles,
       merged.activeMood,
+      merged.environmentMode,
       merged.strictModeDefault ? 1 : 0,
       JSON.stringify(merged.ambientMix),
       merged.youtubeUrl,
+      JSON.stringify(merged.studioV2),
       now
     );
     return merged;
@@ -1048,8 +1119,8 @@ export function createStudyDatabase(dbPath = DEFAULT_DB_PATH) {
         (id, run_id, phase, task_title, category, subject_id, unit_id, mood,
          started_at, phase_started_at, phase_ends_at, paused_remaining_sec,
          planned_focus_min, planned_break_min, planned_long_break_min,
-         cycles_planned, current_cycle, distraction_count, updated_at)
-      VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         cycles_planned, current_cycle, distraction_count, dial_image_id, session_intention, mode_meta_json, updated_at)
+      VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         run_id = excluded.run_id,
         phase = excluded.phase,
@@ -1068,6 +1139,9 @@ export function createStudyDatabase(dbPath = DEFAULT_DB_PATH) {
         cycles_planned = excluded.cycles_planned,
         current_cycle = excluded.current_cycle,
         distraction_count = excluded.distraction_count,
+        dial_image_id = excluded.dial_image_id,
+        session_intention = excluded.session_intention,
+        mode_meta_json = excluded.mode_meta_json,
         updated_at = excluded.updated_at
     `).run(
       clean.runId,
@@ -1087,6 +1161,9 @@ export function createStudyDatabase(dbPath = DEFAULT_DB_PATH) {
       clean.cyclesPlanned,
       clean.currentCycle,
       clean.distractionCount,
+      clean.dialImageId || '',
+      clean.sessionIntention || '',
+      JSON.stringify(clean.modeMeta || {}),
       now
     );
     return clean;
@@ -1157,8 +1234,8 @@ export function createStudyDatabase(dbPath = DEFAULT_DB_PATH) {
         INSERT INTO focus_sessions
           (id, session_date, started_at, ended_at, planned_minutes, actual_minutes, break_minutes,
            cycles_planned, cycles_completed, task_title, category, subject_id, unit_id, mood,
-           status, exit_reason, distraction_count, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           status, exit_reason, distraction_count, mode_meta_json, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         id,
         clean.sessionDate,
@@ -1177,6 +1254,7 @@ export function createStudyDatabase(dbPath = DEFAULT_DB_PATH) {
         clean.status,
         clean.exitReason,
         clean.distractionCount,
+        JSON.stringify(clean.modeMeta || {}),
         now
       );
 

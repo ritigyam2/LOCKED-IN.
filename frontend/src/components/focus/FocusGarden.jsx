@@ -5,6 +5,7 @@ import {
   FOCUS_MOOD_CATALOG,
 } from '../../../../shared/focusTimer';
 import { formatDateHeading } from '../../../../shared/dateUtils';
+import { MODE_METHODOLOGY } from '../../../../shared/focusStudioV2Catalog';
 import { SoundManager } from '../../utils/SoundManager';
 
 const PLANT_LOOKUP = Object.fromEntries(FOCUS_GARDEN_PLANTS.map((p) => [p.key, p]));
@@ -15,6 +16,7 @@ const PLANT_LOOKUP = Object.fromEntries(FOCUS_GARDEN_PLANTS.map((p) => [p.key, p
  * and attach personal study reflection notes.
  */
 export default function FocusGarden({
+  studyMode = 'elle',
   gardenItems = [],
   sessions = [],
   todayISO,
@@ -27,10 +29,20 @@ export default function FocusGarden({
   onOpenReports,
   onDeleteSession,
 }) {
+  const [viewMode, setViewMode] = useState('garden'); // 'garden' | 'collection'
   const [selectedBloomId, setSelectedBloomId] = useState(null);
   const [filterMode, setFilterMode] = useState('all'); // 'all' | 'today' | 'pressed'
   const [noteDraft, setNoteDraft] = useState('');
   const [waterPulseId, setWaterPulseId] = useState(null);
+
+  const methodSpec = MODE_METHODOLOGY[studyMode] || MODE_METHODOLOGY.elle;
+  const totalModeMinutes = useMemo(
+    () =>
+      sessions
+        .filter((s) => s.mood === studyMode || (studyMode === 'closer' && s.mood === 'suits'))
+        .reduce((acc, s) => acc + (Number(s.actualMinutes) || 0), 0),
+    [sessions, studyMode]
+  );
 
   const sessionMap = useMemo(
     () => new Map(sessions.map((s) => [s.id, s])),
@@ -100,27 +112,52 @@ export default function FocusGarden({
         </div>
 
         <div className="focus-garden-head-right">
-          <div className="focus-garden-filters" role="group" aria-label="Filter garden specimens">
-            {[
-              { id: 'all', label: 'All' },
-              { id: 'today', label: 'Today' },
-              { id: 'pressed', label: 'Pressed Notes' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                className={`focus-reason-pill ${
-                  filterMode === tab.id ? 'focus-reason-pill--active' : ''
-                }`}
-                onClick={() => {
-                  SoundManager.playClick();
-                  setFilterMode(tab.id);
-                }}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div className="focus-garden-filters" role="group" aria-label="Switch Garden or Mode Collection">
+            <button
+              type="button"
+              className={`focus-reason-pill ${viewMode === 'garden' ? 'focus-reason-pill--active' : ''}`}
+              onClick={() => {
+                SoundManager.playClick();
+                setViewMode('garden');
+              }}
+            >
+              Garden
+            </button>
+            <button
+              type="button"
+              className={`focus-reason-pill ${viewMode === 'collection' ? 'focus-reason-pill--active' : ''}`}
+              onClick={() => {
+                SoundManager.playClick();
+                setViewMode('collection');
+              }}
+            >
+              {methodSpec.collectionName}
+            </button>
           </div>
+
+          {viewMode === 'garden' && (
+            <div className="focus-garden-filters" role="group" aria-label="Filter garden specimens">
+              {[
+                { id: 'all', label: 'All' },
+                { id: 'today', label: 'Today' },
+                { id: 'pressed', label: 'Pressed Notes' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  className={`focus-reason-pill ${
+                    filterMode === tab.id ? 'focus-reason-pill--active' : ''
+                  }`}
+                  onClick={() => {
+                    SoundManager.playClick();
+                    setFilterMode(tab.id);
+                  }}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           <button
             type="button"
@@ -135,8 +172,32 @@ export default function FocusGarden({
         </div>
       </div>
 
-      {/* Interactive Pre-Session Seed Chooser & Live Growth Monitor */}
-      <div className="focus-seed-bar">
+      {viewMode === 'collection' ? (
+        <div className="focus-collection-grid" aria-label={methodSpec.collectionName}>
+          {methodSpec.collectionItems.map((item) => {
+            const unlocked = totalModeMinutes >= item.thresholdMin;
+            return (
+              <div
+                key={item.key}
+                className={`focus-collection-card ${
+                  unlocked ? 'focus-collection-card--unlocked' : 'focus-collection-card--locked'
+                }`}
+              >
+                <div className="focus-collection-card__top">
+                  <strong>{item.name}</strong>
+                  <span className="focus-tabular">
+                    {unlocked ? 'Earned' : `${Math.round(totalModeMinutes)} / ${item.thresholdMin}m`}
+                  </span>
+                </div>
+                <p>{item.desc}</p>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <>
+          {/* Interactive Pre-Session Seed Chooser & Live Growth Monitor */}
+          <div className="focus-seed-bar">
         <div className="focus-seed-live">
           <div className="focus-seed-live__img-wrap">
             <img
@@ -312,6 +373,8 @@ export default function FocusGarden({
               </div>
             </div>
           )}
+        </>
+      )}
         </>
       )}
     </section>

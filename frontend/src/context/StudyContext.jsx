@@ -27,7 +27,9 @@ import {
   DEFAULT_FOCUS_SETTINGS,
   advancePhaseTransition,
   computeRunProgress,
+  normalizeStudyMood,
   pauseFocusRun,
+  pickNextDialImageId,
   resumeFocusRun,
   startFocusRun,
 } from '../../../shared/focusTimer';
@@ -91,6 +93,7 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
     () => initialSnapshot.focusGarden ?? []
   );
   const [selectedSeedKey, setSelectedSeedKey] = useState('stargazer-lily');
+  const [lastCompletedFocusSession, setLastCompletedFocusSession] = useState(null);
   const [focusNowMs, setFocusNowMs] = useState(() => Date.now());
   const handledPhaseEndRef = useRef('');
   const pausedFromPhaseRef = useRef('focus');
@@ -606,15 +609,26 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
   const updateFocusSettings = (patch) => {
     hasMutatedLocallyRef.current = true;
     try {
-      const clean = repository.updateFocusSettings(patch);
+      const mergedStudioV2 = patch.studioV2
+        ? { ...(focusSettings?.studioV2 || {}), ...patch.studioV2 }
+        : undefined;
+      const payload = mergedStudioV2 ? { ...patch, studioV2: mergedStudioV2 } : patch;
+      const clean = repository.updateFocusSettings(payload);
       setFocusSettings((prev) => ({
         ...prev,
         ...clean,
         ambientMix: clean.ambientMix ? { ...prev.ambientMix, ...clean.ambientMix } : prev.ambientMix,
+        studioV2: clean.studioV2 ? { ...(prev.studioV2 || {}), ...clean.studioV2 } : prev.studioV2,
       }));
     } catch (err) {
       logStructuredError('context.updateFocusSettings', err);
     }
+  };
+
+  const updateFocusV2State = (studioPatchOrFn) => {
+    const cur = focusSettings?.studioV2 || {};
+    const next = typeof studioPatchOrFn === 'function' ? studioPatchOrFn(cur) : { ...cur, ...studioPatchOrFn };
+    updateFocusSettings({ studioV2: next });
   };
 
   const saveFocusActiveRun = (runState) => {
@@ -723,7 +737,7 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
     );
 
     if (completedFocusMinutes > 0) {
-      recordFocusSession(
+      const { session } = recordFocusSession(
         {
           sessionDate: getLocalTodayISO(),
           startedAt: focusActiveRun.phaseStartedAt || focusActiveRun.startedAt || new Date(nowMs).toISOString(),
@@ -742,9 +756,11 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
           exitReason: '',
           distractionCount: focusActiveRun.distractionCount || 0,
           preferredPlantKey: selectedSeedKey,
+          modeMeta: focusActiveRun.modeMeta || {},
         },
         { clearActiveRun: finishedAllCycles }
-      );
+      ) || {};
+      if (session) setLastCompletedFocusSession(session);
     }
 
     if (finishedAllCycles) {
@@ -766,13 +782,22 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
   const startTimerSession = (config = {}) => {
     SoundManager.playClick();
     handledPhaseEndRef.current = '';
+    const { studyMode } = normalizeStudyMood(config.mood || focusSettings.activeMood, focusSettings.environmentMode);
+    const lastDialMap = focusSettings?.studioV2?.lastDialImages || {};
+    const chosenDialImageId =
+      config.dialImageId || pickNextDialImageId(studyMode, lastDialMap[studyMode] || '');
+
     const nextRun = startFocusRun(
       {
         ...config,
-        mood: config.mood || focusSettings.activeMood,
+        mood: studyMode,
+        dialImageId: chosenDialImageId,
       },
       Date.now()
     );
+    updateFocusV2State({
+      lastDialImages: { ...lastDialMap, [studyMode]: chosenDialImageId },
+    });
     pausedFromPhaseRef.current = nextRun.phase;
     setFocusNowMs(Date.now());
     saveFocusActiveRun(nextRun);
@@ -798,7 +823,7 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
     saveFocusActiveRun(resumed);
   };
 
-  const stopTimerSession = ({ exitReason = 'Switched Task', logPartial = true } = {}) => {
+  const stopTimerSession = ({ exitReason = 'Switched Task', logPartial = true, modeMeta = null } = {}) => {
     SoundManager.playTaskUncheck();
     const isFocusOrPausedFocus =
       focusActiveRun.phase === 'focus' ||
@@ -807,7 +832,7 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
 
     if (logPartial && isFocusOrPausedFocus && elapsedMins >= 1) {
       const nowISO = new Date().toISOString();
-      recordFocusSession(
+      const { session } = recordFocusSession(
         {
           sessionDate: getLocalTodayISO(),
           startedAt: focusActiveRun.phaseStartedAt || focusActiveRun.startedAt || nowISO,
@@ -826,9 +851,11 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
           exitReason,
           distractionCount: (focusActiveRun.distractionCount || 0) + (exitReason === 'Finished Early' ? 0 : 1),
           preferredPlantKey: selectedSeedKey,
+          modeMeta: modeMeta || focusActiveRun.modeMeta || {},
         },
         { clearActiveRun: true }
-      );
+      ) || {};
+      if (session && exitReason === 'Finished Early') setLastCompletedFocusSession(session);
       return;
     }
     clearFocusActiveRun();
@@ -895,11 +922,14 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
     selectedSeedKey,
     setSelectedSeedKey,
     updateFocusSettings,
+    updateFocusV2State,
     saveFocusActiveRun,
     clearFocusActiveRun,
     recordFocusSession,
     deleteFocusSession,
     updateFocusGardenItem,
+    lastCompletedFocusSession,
+    dismissCompletedFocusSession: () => setLastCompletedFocusSession(null),
     startTimerSession,
     pauseTimerSession,
     resumeTimerSession,

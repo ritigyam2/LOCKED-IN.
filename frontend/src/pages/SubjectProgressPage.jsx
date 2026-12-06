@@ -40,11 +40,21 @@ export default function SubjectProgressPage() {
 
   return (
     <div className="page-fade">
-      {/* Editorial Header (Reference 2 & 3 inspired) */}
-      <section className="editorial-section editorial-section--blush">
-        <div className="master-progress-layout">
-          <div>
-            <span className="section-kicker">Master Breakdown · Aggregate {overallProgress.completed} / {overallProgress.total} Units</span>
+      {/* Editorial Ambition Hero Banner */}
+      <section className="editorial-section editorial-section--blush editorial-hero-banner editorial-hero-banner--subjects">
+        <img
+          src="/assets/backgrounds/subjects-rose-spyder.jpg"
+          alt=""
+          aria-hidden="true"
+          className="hero-banner-bg hero-banner-bg--subjects"
+        />
+        <div className="hero-banner-veil hero-banner-veil--subjects" aria-hidden="true" />
+
+        <div className="master-progress-layout hero-banner-content">
+          <div className="hero-frosted-plaque hero-frosted-plaque--blush">
+            <span className="section-kicker">
+              Master Breakdown · Aggregate {overallProgress.completed} / {overallProgress.total} Units
+            </span>
             <h1 className="section-heading" style={{ fontSize: 'clamp(2.6rem, 5vw, 4rem)' }}>
               Subject Progress <span className="section-script-accent">overview</span>
             </h1>
@@ -54,17 +64,34 @@ export default function SubjectProgressPage() {
             <div style={{ marginTop: '20px', maxWidth: '520px' }}>
               <ProgressBar
                 percentage={overallProgress.percentage}
-                variant="rose"
+                variant="rose-champagne"
+                showMilestones
                 label={`Overall completion ${overallProgress.percentage}%`}
               />
               <div className="master-units-label" style={{ marginTop: '8px' }}>
                 {overallProgress.percentage}% Overall Complete
               </div>
             </div>
+
+            <div className="hero-telemetry-row">
+              <span className="editorial-telemetry-pill">
+                <strong>{subjects.length}</strong> Subjects
+              </span>
+              <span className="editorial-telemetry-pill">
+                <strong>{overallProgress.completed} / {overallProgress.total}</strong> Units Done
+              </span>
+              <button
+                type="button"
+                className="editorial-telemetry-pill editorial-telemetry-pill--action"
+                onClick={toggleAllBands}
+              >
+                {allExpanded ? 'Collapse All Bands' : 'Expand All Bands'}
+              </button>
+            </div>
           </div>
 
           <div className="sticker-showcase sticker-showcase--row">
-            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '185px' }}>
+            <div className="scrapbook-frame scrapbook-frame--tilt-left scrapbook-frame--washi" style={{ maxWidth: '185px' }}>
               <img src="/assets/quotes/discipline.jfif" alt="Discipline and Consistency quote" />
             </div>
             <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '145px' }}>

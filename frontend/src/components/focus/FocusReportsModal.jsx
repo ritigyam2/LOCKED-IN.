@@ -37,6 +37,7 @@ export default function FocusReportsModal({
   onLogOfflineSession,
 }) {
   const [range, setRange] = useState('weekly');
+  const [modeFilter, setModeFilter] = useState('all'); // 'all' | 'rory' | 'elle' | 'rachel' | 'jessica' | 'closer'
   const [anchorDate, setAnchorDate] = useState(todayISO);
   const [manualOpen, setManualOpen] = useState(false);
   const [manualTitle, setManualTitle] = useState('');
@@ -44,16 +45,28 @@ export default function FocusReportsModal({
   const [manualCategory, setManualCategory] = useState('Study');
   const [manualSubjectId, setManualSubjectId] = useState('');
 
+  const filteredSessions = useMemo(
+    () =>
+      modeFilter === 'all'
+        ? sessions
+        : sessions.filter((s) =>
+            modeFilter === 'closer'
+              ? s.mood === 'closer' || s.mood === 'suits'
+              : s.mood === modeFilter
+          ),
+    [sessions, modeFilter]
+  );
+
   const report = useMemo(
     () =>
       buildFocusReport({
         range,
         dateISO: anchorDate || todayISO,
-        sessions,
+        sessions: filteredSessions,
         subjects,
         dailyGoalHours,
       }),
-    [range, anchorDate, todayISO, sessions, subjects, dailyGoalHours]
+    [range, anchorDate, todayISO, filteredSessions, subjects, dailyGoalHours]
   );
 
   if (!isOpen) return null;
@@ -181,6 +194,30 @@ export default function FocusReportsModal({
           >
             {manualOpen ? 'Hide Logger' : '+ Log Offline Block'}
           </button>
+        </div>
+
+        {/* Mode Analytics Filter Row */}
+        <div className="focus-reports-mode-row" role="group" aria-label="Filter reports by study mode">
+          {[
+            { id: 'all', label: 'All Modes' },
+            { id: 'rory', label: 'Rory' },
+            { id: 'elle', label: 'Elle' },
+            { id: 'rachel', label: 'Rachel' },
+            { id: 'jessica', label: 'Jessica' },
+            { id: 'closer', label: 'Closer' },
+          ].map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              className={`focus-reason-pill ${modeFilter === m.id ? 'focus-reason-pill--active' : ''}`}
+              onClick={() => {
+                SoundManager.playClick();
+                setModeFilter(m.id);
+              }}
+            >
+              {m.label}
+            </button>
+          ))}
         </div>
 
         {/* Optional Inline Offline Study Block Logger */}

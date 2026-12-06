@@ -3,6 +3,7 @@
 import { isValidISODate } from './dateUtils.js';
 import { AppError, ErrorCategory } from './logger.js';
 import {
+  ENVIRONMENT_MODES,
   FOCUS_CATEGORIES,
   FOCUS_EXIT_REASONS,
   FOCUS_GARDEN_PLANTS,
@@ -274,6 +275,18 @@ export function validateFocusSettingsPayload(payload) {
     }
     out.activeMood = payload.activeMood;
   }
+  if (payload.environmentMode !== undefined) {
+    if (!ENVIRONMENT_MODES.includes(payload.environmentMode)) {
+      throw new AppError(ErrorCategory.VALIDATION, `Invalid environmentMode: ${payload.environmentMode}`, { status: 400 });
+    }
+    out.environmentMode = payload.environmentMode;
+  }
+  if (payload.studioV2 !== undefined) {
+    if (!payload.studioV2 || typeof payload.studioV2 !== 'object' || Array.isArray(payload.studioV2)) {
+      throw new AppError(ErrorCategory.VALIDATION, 'studioV2 must be an object', { status: 400 });
+    }
+    out.studioV2 = payload.studioV2;
+  }
   if (payload.strictModeDefault !== undefined) {
     out.strictModeDefault = assertValidBoolean(payload.strictModeDefault, 'strictModeDefault');
   }
@@ -354,6 +367,16 @@ export function validateFocusActiveRunPayload(payload) {
     cyclesPlanned,
     currentCycle,
     distractionCount,
+    dialImageId:
+      typeof payload.dialImageId === 'string' ? payload.dialImageId.trim().slice(0, 80) : '',
+    sessionIntention:
+      typeof payload.sessionIntention === 'string'
+        ? payload.sessionIntention.trim().slice(0, 180)
+        : '',
+    modeMeta:
+      payload.modeMeta && typeof payload.modeMeta === 'object' && !Array.isArray(payload.modeMeta)
+        ? payload.modeMeta
+        : {},
   };
 }
 
@@ -429,6 +452,10 @@ export function validateFocusSessionPayload(payload) {
     exitReason,
     distractionCount,
     preferredPlantKey,
+    modeMeta:
+      payload.modeMeta && typeof payload.modeMeta === 'object' && !Array.isArray(payload.modeMeta)
+        ? payload.modeMeta
+        : {},
   };
 }
 

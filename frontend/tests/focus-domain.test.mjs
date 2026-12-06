@@ -3,13 +3,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  FOCUS_IMAGE_LIBRARY,
   FOCUS_PAGE_TITLE,
   FOCUS_PAGE_SUBQUOTE,
+  STUDY_MODES,
   startFocusRun,
   pauseFocusRun,
   resumeFocusRun,
   computeRunProgress,
   advancePhaseTransition,
+  normalizeStudyMood,
+  pickNextDialImageId,
   suggestPomodoroPlan,
   selectGardenPlant,
   formatMMSS,
@@ -41,6 +45,24 @@ test('Focus Studio constants & all copied focus image assets exist on disk clean
     const filePath = path.join(publicDir, credit.src.replace(/^\//, ''));
     assert.equal(fs.existsSync(filePath), true, `Missing asset file: ${filePath}`);
   }
+
+  const bgCredits = IMAGE_CREDITS.filter((item) => item.src.startsWith('/assets/backgrounds/'));
+  assert.equal(bgCredits.length, 7);
+  for (const credit of bgCredits) {
+    const filePath = path.join(publicDir, credit.src.replace(/^\//, ''));
+    assert.equal(fs.existsSync(filePath), true, `Missing background asset: ${filePath}`);
+  }
+
+  const inspoCredits = IMAGE_CREDITS.filter((item) => item.src.startsWith('/assets/inspo/'));
+  assert.equal(inspoCredits.length, 11);
+  for (const credit of inspoCredits) {
+    const filePath = path.join(publicDir, credit.src.replace(/^\//, ''));
+    assert.equal(fs.existsSync(filePath), true, `Missing inspo asset: ${filePath}`);
+  }
+
+  const studioDir = path.join(publicDir, 'assets', 'studio');
+  assert.equal(fs.existsSync(studioDir), true, 'Missing assets/studio directory');
+  assert.equal(fs.readdirSync(studioDir).length, 21);
 });
 
 test('Epoch timer computes accurate arc coordinates, pauses cleanly, and advances cycles', () => {
@@ -258,16 +280,31 @@ test('Focus validation helpers accept clean payloads and 1m-23h59m daily goals',
     sessionDate: '2026-12-06',
     taskTitle: 'Algorithm Proofs',
     category: 'Practice',
-    mood: 'ivy',
+    mood: 'jessica',
     plannedMinutes: 50,
     actualMinutes: 50,
     status: 'completed',
+    modeMeta: { deliverable: '15 DP proofs' },
   });
   assert.equal(session.category, 'Practice');
+  assert.equal(session.modeMeta.deliverable, '15 DP proofs');
   assert.throws(
     () => validateFocusSessionPayload({ sessionDate: '2026-02-30', taskTitle: 'Bad Date' }),
     /Invalid sessionDate/
   );
+
+  // V2 Mode Normalization & Deterministic Dial Image Rotation
+  assert.deepEqual(STUDY_MODES, ['rory', 'elle', 'rachel', 'jessica', 'closer']);
+  assert.deepEqual(normalizeStudyMood('ivy', 'default'), { studyMode: 'rory', environmentMode: 'midnight-ivy' });
+  assert.deepEqual(normalizeStudyMood('suits', 'default'), { studyMode: 'closer', environmentMode: 'default' });
+  const firstImg = pickNextDialImageId('rory', '');
+  const secondImg = pickNextDialImageId('rory', firstImg);
+  assert.notEqual(firstImg, secondImg);
+  const publicDir = path.resolve(import.meta.dirname, '../public');
+  for (const item of FOCUS_IMAGE_LIBRARY) {
+    const filePath = path.join(publicDir, item.src.replace(/^\//, ''));
+    assert.equal(fs.existsSync(filePath), true, `Missing FOCUS_IMAGE_LIBRARY file: ${filePath}`);
+  }
 });
 
 test('Focus sessions sync honestly into Page 1 Study Streak without ticking syllabus units', () => {

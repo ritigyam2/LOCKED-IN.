@@ -2,10 +2,14 @@ import React, { useMemo, useState } from 'react';
 import { useStudy } from '../context/StudyContext';
 import {
   FOCUS_MOOD_CATALOG,
-  FOCUS_MOODS,
   FOCUS_PAGE_SUBQUOTE,
   FOCUS_PAGE_TITLE,
+  normalizeStudyMood,
 } from '../../../shared/focusTimer';
+import {
+  MODE_METHODOLOGY,
+  getDialImagesForMode,
+} from '../../../shared/focusStudioV2Catalog';
 import { buildDailyFocusSummary, deriveFocusSuggestions } from '../../../shared/focusAnalytics';
 import { SoundManager } from '../utils/SoundManager';
 import MoodThemeSwitcher from '../components/focus/MoodThemeSwitcher';
@@ -19,6 +23,12 @@ import BreathingModal from '../components/focus/BreathingModal';
 import StrictFocusOverlay from '../components/focus/StrictFocusOverlay';
 import FocusGarden from '../components/focus/FocusGarden';
 import FocusReportsModal from '../components/focus/FocusReportsModal';
+import ModeMethodologyPanel from '../components/focus/ModeMethodologyPanel';
+import DailyIdentityModal from '../components/focus/DailyIdentityModal';
+import {
+  PartnerReviewModal,
+  SessionCompletionModal,
+} from '../components/focus/SessionCompletionModal';
 
 const DEFAULT_VISION_POSTERS = [
   {
@@ -31,7 +41,7 @@ const DEFAULT_VISION_POSTERS = [
     id: 'trench-matcha',
     src: '/assets/focus/posters/trench-matcha.jpg',
     caption: 'Matcha & Classics',
-    mantra: 'Romanticize deep work — pour matcha, open your heavy books, execute.',
+    mantra: 'Open heavy books cleanly and execute with zero theatrical procrastination.',
   },
   {
     id: 'ribbon-study',
@@ -59,9 +69,18 @@ const DEFAULT_VISION_POSTERS = [
   },
 ];
 
+const MIDNIGHT_TITLES = {
+  rory: 'YALE LIBRARY AFTER HOURS',
+  elle: 'LATE-NIGHT CASE PREP',
+  rachel: 'AFTER-HOURS ASSOCIATE',
+  jessica: 'THE FIRM AFTER MIDNIGHT',
+  closer: 'CLOSING NIGHT',
+};
+
 /**
- * Page 2 ("Focus Studio" nav tab / "STRAIGHT *A GIRL" hero):
- * Atmospheric mood-reactive study, timer, interactive garden & analytics workspace.
+ * Page 2 ("Focus Studio" nav tab / "STRAIGHT *A GIRL"):
+ * Character-driven Study Operating System:
+ * Rory Gilmore · Elle Woods · Rachel Zane · Jessica Pearson · Closer Mode + Midnight Ivy Modifier
  */
 export default function FocusPlannerPage({ onNavigate }) {
   const {
@@ -78,6 +97,7 @@ export default function FocusPlannerPage({ onNavigate }) {
     selectedSeedKey,
     setSelectedSeedKey,
     updateFocusSettings,
+    updateFocusV2State,
     startTimerSession,
     pauseTimerSession,
     resumeTimerSession,
@@ -87,17 +107,25 @@ export default function FocusPlannerPage({ onNavigate }) {
     recordFocusSession,
     deleteFocusSession,
     updateFocusGardenItem,
+    lastCompletedFocusSession,
+    dismissCompletedFocusSession,
     streakStats,
   } = useStudy();
 
-  const activeMood = FOCUS_MOODS.includes(focusSettings?.activeMood)
-    ? focusSettings.activeMood
-    : 'elle';
-  const moodSpec = FOCUS_MOOD_CATALOG[activeMood] || FOCUS_MOOD_CATALOG.elle;
+  const { studyMode, environmentMode } = normalizeStudyMood(
+    focusSettings?.activeMood,
+    focusSettings?.environmentMode
+  );
+  const moodSpec = FOCUS_MOOD_CATALOG[studyMode] || FOCUS_MOOD_CATALOG.elle;
+  const methodSpec = MODE_METHODOLOGY[studyMode] || MODE_METHODOLOGY.elle;
+  const isMidnight = environmentMode === 'midnight-ivy';
+  const studioV2 = focusSettings?.studioV2 || {};
 
   const [breathingOpen, setBreathingOpen] = useState(false);
   const [strictOverlayOpen, setStrictOverlayOpen] = useState(false);
   const [reportsOpen, setReportsOpen] = useState(false);
+  const [partnerReviewOpen, setPartnerReviewOpen] = useState(false);
+  const [visionFilterMode, setVisionFilterMode] = useState('mode'); // 'mode' | 'all'
 
   const [pinnedPosterId, setPinnedPosterId] = useState('manifest-aplus');
   const [flippedPosterId, setFlippedPosterId] = useState(null);
@@ -114,9 +142,17 @@ export default function FocusPlannerPage({ onNavigate }) {
     plannedBreakMin: focusSettings?.defaultBreakMin ?? 10,
     plannedLongBreakMin: focusSettings?.defaultLongBreakMin ?? 20,
     cyclesPlanned: focusSettings?.defaultCycles ?? 4,
+    dialImageId: getDialImagesForMode(studyMode)[0]?.id || '',
+    sessionIntention: '',
+    intentionType: '',
+    elleBeforeRating: null,
   }));
 
   const isTimerActive = focusActiveRun && focusActiveRun.phase !== 'idle';
+  const showIdentityModal =
+    !isTimerActive && studioV2.lastDailyRitualDate && studioV2.lastDailyRitualDate !== todayISO
+      ? true
+      : !isTimerActive && !studioV2.lastDailyRitualDate;
 
   const dailySummary = useMemo(
     () =>
@@ -152,6 +188,15 @@ export default function FocusPlannerPage({ onNavigate }) {
     setDraftConfig((prev) => ({ ...prev, ...patch }));
   };
 
+  const handleSelectMode = (nextModeId) => {
+    updateFocusSettings({ activeMood: nextModeId });
+    const nextPool = getDialImagesForMode(nextModeId);
+    setDraftConfig((prev) => ({
+      ...prev,
+      dialImageId: nextPool[0]?.id || '',
+    }));
+  };
+
   const handleSelectIdleMode = (mode) => {
     if (mode === 'quick25') {
       handleUpdateDraft({ idleMode: 'focus', plannedFocusMin: 25, plannedBreakMin: 5 });
@@ -169,7 +214,7 @@ export default function FocusPlannerPage({ onNavigate }) {
   };
 
   const handleStartFromDraft = (overrideConfig = null) => {
-    const cfg = overrideConfig || draftConfig;
+    const cfg = overrideConfig ? { ...draftConfig, ...overrideConfig } : draftConfig;
     updateFocusSettings({
       defaultFocusMin: cfg.plannedFocusMin,
       defaultBreakMin: cfg.plannedBreakMin,
@@ -180,7 +225,7 @@ export default function FocusPlannerPage({ onNavigate }) {
       category: cfg.category,
       subjectId: cfg.subjectId,
       unitId: cfg.unitId,
-      mood: activeMood,
+      mood: studyMode,
       initialPhase:
         cfg.idleMode === 'short_break' || cfg.idleMode === 'long_break'
           ? cfg.idleMode
@@ -190,13 +235,19 @@ export default function FocusPlannerPage({ onNavigate }) {
       plannedLongBreakMin: cfg.plannedLongBreakMin,
       cyclesPlanned: cfg.cyclesPlanned,
       currentCycle: 1,
+      dialImageId: cfg.dialImageId || undefined,
+      sessionIntention: cfg.sessionIntention || pinnedIntention?.caption || '',
+      modeMeta: {
+        intentionType: cfg.intentionType || '',
+        elleBeforeRating: cfg.elleBeforeRating ?? null,
+      },
     });
     if (focusSettings?.strictModeDefault) {
       setStrictOverlayOpen(true);
     }
   };
 
-  const applySuggestionToDraft = (item) => ({
+  const applySuggestionToDraft = (item, caseFile = {}) => ({
     idleMode: 'focus',
     suggestionId: item.suggestionId,
     taskTitle: item.taskTitle,
@@ -207,11 +258,48 @@ export default function FocusPlannerPage({ onNavigate }) {
     plannedBreakMin: item.breakMinutes,
     plannedLongBreakMin: focusSettings?.defaultLongBreakMin ?? 20,
     cyclesPlanned: item.cyclesPlanned,
+    sessionIntention: caseFile?.deliverable || draftConfig.sessionIntention || '',
   });
 
+  // Compute compact Mode Pact summary string using verified existing data
+  const bigThreeIds = Array.isArray(studioV2.bigThreeIds) ? studioV2.bigThreeIds : [];
+  const caseFiles = studioV2.caseFiles || {};
+  const practiceLogs = Array.isArray(studioV2.practiceLogs) ? studioV2.practiceLogs : [];
+  const commonplace = Array.isArray(studioV2.commonplace) ? studioV2.commonplace : [];
+
+  const filedTodayCount = Object.values(caseFiles).filter((cf) => cf?.stage === 'FILED').length;
+  const latestAcc = practiceLogs[0]?.accuracy ?? null;
+
+  const modePactSummary = useMemo(() => {
+    if (studyMode === 'rory') return `${commonplace.length} commonplace captures`;
+    if (studyMode === 'elle') {
+      return latestAcc !== null ? `Latest accuracy ${latestAcc}%` : `${practiceLogs.length} practice logs`;
+    }
+    if (studyMode === 'rachel') return `${filedTodayCount} filed deliverables`;
+    if (studyMode === 'jessica') return `${bigThreeIds.length}/3 Big Three pinned`;
+    return `${bigThreeIds.length} critical matters`;
+  }, [studyMode, commonplace.length, latestAcc, practiceLogs.length, filedTodayCount, bigThreeIds.length]);
+
+  // Combined Vision Reminders: filtered mode presets + preserved custom posters
+  const displayedPosters = useMemo(() => {
+    const modeCards = (methodSpec.visionFilters || []).map((vf, idx) => ({
+      id: `${studyMode}-v-${idx}`,
+      src: vf.src,
+      caption: `${vf.tag} · ${vf.title}`,
+      mantra: `${methodSpec.name} Focus Anchor — ${vf.title}`,
+    }));
+    return visionFilterMode === 'mode' ? modeCards : [...modeCards, ...DEFAULT_VISION_POSTERS];
+  }, [methodSpec, studyMode, visionFilterMode]);
+
+  const goalTotalMinutes = Math.round((focusSettings?.dailyGoalHours ?? 6) * 60);
+
   return (
-    <div className="focus-studio-root" data-focus-mood={activeMood}>
-      {/* Scenic Hero Title Banner with Atmospheric Mood Backdrop */}
+    <div
+      className="focus-studio-root"
+      data-focus-mood={studyMode}
+      data-focus-env={environmentMode}
+    >
+      {/* Scenic Character Hero Title Banner */}
       <section className="focus-hero-card">
         <img
           src={moodSpec.heroImage}
@@ -224,12 +312,14 @@ export default function FocusPlannerPage({ onNavigate }) {
         <div className="focus-hero-content">
           <div className="focus-hero-card__top">
             <div className="focus-hero-titles">
-              <span className="section-eyebrow">Focus Sanctuary · {moodSpec.badge}</span>
-              <h1 className="focus-main-title">{FOCUS_PAGE_TITLE}</h1>
+              <span className="section-eyebrow">
+                {FOCUS_PAGE_TITLE} · {isMidnight ? MIDNIGHT_TITLES[studyMode] : methodSpec.heroTag}
+              </span>
+              <h1 className="focus-main-title">{methodSpec.heroTitle}</h1>
               <div className="focus-quote-row">
-                <span className="focus-subquote-pill">&ldquo;{FOCUS_PAGE_SUBQUOTE}&rdquo;</span>
+                <span className="focus-subquote-pill">&ldquo;{methodSpec.subtitle}&rdquo;</span>
                 <span className="focus-mood-persona-tag">
-                  {moodSpec.name} · {moodSpec.subtitle}
+                  {methodSpec.heroStatus} · {FOCUS_PAGE_SUBQUOTE}
                 </span>
               </div>
             </div>
@@ -279,18 +369,22 @@ export default function FocusPlannerPage({ onNavigate }) {
           </div>
 
           <MoodThemeSwitcher
-            activeMood={activeMood}
-            onSelectMood={(moodId) => updateFocusSettings({ activeMood: moodId })}
+            studyMode={studyMode}
+            environmentMode={environmentMode}
+            onSelectMood={handleSelectMode}
+            onToggleEnvironment={(nextEnv) => updateFocusSettings({ environmentMode: nextEnv })}
           />
         </div>
       </section>
 
-      {/* Precision Daily Study Goal Bar (1m to 23h 59m) */}
+      {/* Mode-Aware Focus Pact Bar */}
       <DailyGoalProgressBar
+        studyMode={studyMode}
         completedMinutes={dailySummary.focusedMinutes}
         dailyGoalHours={focusSettings?.dailyGoalHours ?? 6}
         distractionCount={dailySummary.distractionCount}
         sessionsTodayCount={dailySummary.sessionCount}
+        modePactSummary={modePactSummary}
         onChangeGoalHours={(hours) => updateFocusSettings({ dailyGoalHours: hours })}
       />
 
@@ -298,20 +392,45 @@ export default function FocusPlannerPage({ onNavigate }) {
       <div className="focus-studio-grid">
         <article className="focus-card focus-dial-card">
           <FocusTimerRing
+            studyMode={studyMode}
+            environmentMode={environmentMode}
             activeRun={focusActiveRun}
             progress={focusProgress}
             draftConfig={draftConfig}
-            moodSpec={moodSpec}
             pinnedIntention={pinnedIntention}
+            todayBillableMinutes={dailySummary.focusedMinutes}
             onStart={() => handleStartFromDraft()}
             onPause={pauseTimerSession}
             onResume={resumeTimerSession}
             onStopWithReason={stopTimerSession}
             onSkipBreak={skipBreakToNextFocus}
             onSelectIdleMode={handleSelectIdleMode}
+            onLogDistraction={incrementFocusDistraction}
+            onCycleIdleImage={(pool) => {
+              SoundManager.playClick();
+              const curIdx = pool.findIndex((p) => p.id === draftConfig.dialImageId);
+              const next = pool[(curIdx + 1) % pool.length];
+              handleUpdateDraft({ dialImageId: next?.id || pool[0].id });
+            }}
+            onSaveRecallNote={(noteText) => {
+              const cur = Array.isArray(studioV2.commonplace) ? studioV2.commonplace : [];
+              updateFocusV2State({
+                commonplace: [
+                  {
+                    id: `cp-${Date.now()}`,
+                    type: 'Idea',
+                    text: noteText,
+                    date: todayISO,
+                    subjectName: focusActiveRun?.taskTitle || 'Library Block',
+                  },
+                  ...cur,
+                ].slice(0, 60),
+              });
+            }}
           />
 
           <FocusTimerControls
+            studyMode={studyMode}
             draftConfig={draftConfig}
             onChangeDraft={handleUpdateDraft}
             subjects={subjects}
@@ -321,12 +440,31 @@ export default function FocusPlannerPage({ onNavigate }) {
 
         <aside className="focus-right-stack">
           <SmartTaskQueue
+            studyMode={studyMode}
             suggestions={suggestedTasks}
             activeSuggestionId={draftConfig.suggestionId}
             timerLocked={isTimerActive}
-            onSelectSuggestion={(item) => setDraftConfig(applySuggestionToDraft(item))}
-            onQuickStartSuggestion={(item) => {
-              const nextCfg = applySuggestionToDraft(item);
+            bigThreeIds={bigThreeIds}
+            caseFiles={caseFiles}
+            onToggleBigThree={(id) => {
+              const next = bigThreeIds.includes(id)
+                ? bigThreeIds.filter((x) => x !== id)
+                : [...bigThreeIds, id].slice(0, 3);
+              updateFocusV2State({ bigThreeIds: next });
+            }}
+            onCycleCaseStage={(id, nextStage) => {
+              updateFocusV2State({
+                caseFiles: {
+                  ...caseFiles,
+                  [id]: { ...(caseFiles[id] || {}), stage: nextStage },
+                },
+              });
+            }}
+            onSelectSuggestion={(item, cf) =>
+              setDraftConfig((prev) => ({ ...prev, ...applySuggestionToDraft(item, cf) }))
+            }
+            onQuickStartSuggestion={(item, cf) => {
+              const nextCfg = { ...draftConfig, ...applySuggestionToDraft(item, cf) };
               setDraftConfig(nextCfg);
               handleStartFromDraft(nextCfg);
             }}
@@ -334,8 +472,12 @@ export default function FocusPlannerPage({ onNavigate }) {
           />
 
           <StudyBuddyCard
-            activeMood={activeMood}
+            studyMode={studyMode}
             phase={focusActiveRun?.phase || 'idle'}
+            distractions={focusActiveRun?.distractionCount || dailySummary.distractionCount}
+            tasksCount={suggestedTasks.length}
+            lastAccuracy={latestAcc}
+            hasDeliverable={Boolean(draftConfig.sessionIntention)}
             strictDefault={focusSettings?.strictModeDefault}
             onToggleStrictDefault={(val) => updateFocusSettings({ strictModeDefault: val })}
             onOpenStrictNow={() => {
@@ -350,8 +492,39 @@ export default function FocusPlannerPage({ onNavigate }) {
         </aside>
       </div>
 
+      {/* Mode Methodology Workbench (Commonplace Book / PROVE IT / Case File / Decision Room) */}
+      <ModeMethodologyPanel
+        studyMode={studyMode}
+        todayISO={todayISO}
+        subjects={subjects}
+        suggestions={suggestedTasks}
+        studioV2={studioV2}
+        onUpdateStudioV2={updateFocusV2State}
+        onLaunchRepairBlock={(repairCfg) => {
+          const next = { ...draftConfig, ...repairCfg };
+          setDraftConfig(next);
+          if (!isTimerActive) handleStartFromDraft(next);
+        }}
+        onExecuteDecision={(decisionItem, lock60Min) => {
+          const next = {
+            ...draftConfig,
+            ...applySuggestionToDraft(decisionItem, caseFiles[decisionItem.suggestionId]),
+          };
+          setDraftConfig(next);
+          if (lock60Min) {
+            updateFocusV2State({
+              reconsiderUntil: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+            });
+          }
+          if (!isTimerActive) handleStartFromDraft(next);
+        }}
+        onOpenPartnerReview={() => setPartnerReviewOpen(true)}
+      />
+
       {/* Distinct Multi-Layered Foley Ambient Audio & Study Theater */}
       <AmbientAudioBar
+        studyMode={studyMode}
+        environmentMode={environmentMode}
         ambientMix={focusSettings?.ambientMix}
         moodDefaultMix={moodSpec.defaultAmbient}
         youtubeUrl={focusSettings?.youtubeUrl}
@@ -359,8 +532,9 @@ export default function FocusPlannerPage({ onNavigate }) {
         onChangeYoutubeUrl={(url) => updateFocusSettings({ youtubeUrl: url })}
       />
 
-      {/* Interactive Botanical Focus Garden */}
+      {/* Interactive Botanical Focus Garden & Character Collection */}
       <FocusGarden
+        studyMode={studyMode}
         gardenItems={focusGarden}
         sessions={focusSessions}
         todayISO={todayISO}
@@ -374,38 +548,59 @@ export default function FocusPlannerPage({ onNavigate }) {
         onDeleteSession={deleteFocusSession}
       />
 
-      {/* Interactive Clean Vision Reminders & Timer Intention Board */}
+      {/* Mode-Filtered Focus Vision Reminders (Preserves User Pins) */}
       <section className="focus-card focus-posters-section" aria-label="Interactive Study Vision Board">
         <div className="focus-card__head">
           <div>
-            <span className="section-eyebrow">Interactive Pinterest Moodboard · Click to Pin to Timer</span>
+            <span className="section-eyebrow">
+              Curated {methodSpec.name} Visual Anchors · Click to Pin to Dial
+            </span>
             <h2 className="focus-card__title">Focus Vision Reminders</h2>
           </div>
 
-          <div className="focus-vision-custom-bar">
-            <input
-              type="text"
-              maxLength={60}
-              value={customIntention}
-              onChange={(e) => setCustomIntention(e.target.value)}
-              placeholder="Write personal intention to pin..."
-              className="focus-text-input"
-              aria-label="Custom timer intention"
-            />
-            {customIntention && (
+          <div className="focus-vision-toolbar">
+            <div className="focus-garden-filters" role="group" aria-label="Filter vision board">
               <button
                 type="button"
-                className="pastel-btn"
-                onClick={() => setCustomIntention('')}
+                className={`focus-reason-pill ${visionFilterMode === 'mode' ? 'focus-reason-pill--active' : ''}`}
+                onClick={() => setVisionFilterMode('mode')}
               >
-                Clear
+                {methodSpec.name}
               </button>
-            )}
+              <button
+                type="button"
+                className={`focus-reason-pill ${visionFilterMode === 'all' ? 'focus-reason-pill--active' : ''}`}
+                onClick={() => setVisionFilterMode('all')}
+              >
+                All Library
+              </button>
+            </div>
+
+            <div className="focus-vision-custom-bar">
+              <input
+                type="text"
+                maxLength={60}
+                value={customIntention}
+                onChange={(e) => setCustomIntention(e.target.value)}
+                placeholder="Write personal intention to pin..."
+                className="focus-text-input"
+                aria-label="Custom timer intention"
+              />
+              {customIntention && (
+                <button
+                  type="button"
+                  className="pastel-btn"
+                  onClick={() => setCustomIntention('')}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
         <div className="focus-poster-grid focus-poster-grid--6">
-          {DEFAULT_VISION_POSTERS.map((poster) => {
+          {displayedPosters.map((poster) => {
             const isPinned = !customIntention.trim() && pinnedPosterId === poster.id;
             const isFlipped = flippedPosterId === poster.id;
             return (
@@ -421,12 +616,14 @@ export default function FocusPlannerPage({ onNavigate }) {
                     setCustomIntention('');
                     setPinnedPosterId(poster.id);
                     setFlippedPosterId(isFlipped ? null : poster.id);
+                    handleUpdateDraft({ sessionIntention: poster.caption });
                   }}
                 >
                   <div className="focus-poster-card__media">
                     <img
                       src={poster.src}
                       alt={poster.caption}
+                      loading="lazy"
                       className="focus-poster-card__img"
                     />
                     <span className="focus-poster-card__badge">
@@ -446,16 +643,76 @@ export default function FocusPlannerPage({ onNavigate }) {
         </div>
       </section>
 
-      <BreathingModal
-        isOpen={breathingOpen}
-        onClose={() => setBreathingOpen(false)}
+      <DailyIdentityModal
+        isOpen={Boolean(showIdentityModal)}
+        lastMode={studyMode}
+        onChooseMode={(chosen) => {
+          handleSelectMode(chosen);
+          updateFocusV2State({ lastDailyRitualDate: todayISO });
+        }}
+        onKeepLast={() => updateFocusV2State({ lastDailyRitualDate: todayISO })}
+        onDismissToday={() => updateFocusV2State({ lastDailyRitualDate: todayISO })}
       />
+
+      <SessionCompletionModal
+        session={lastCompletedFocusSession}
+        studyMode={studyMode}
+        beforeRating={draftConfig.elleBeforeRating}
+        onDismiss={dismissCompletedFocusSession}
+        onSaveConfidence={({ before, after, topic }) => {
+          const cur = Array.isArray(studioV2.confidenceLogs) ? studioV2.confidenceLogs : [];
+          updateFocusV2State({
+            confidenceLogs: [{ before, after, topic, date: todayISO }, ...cur].slice(0, 40),
+          });
+        }}
+        onAddRecallRepair={(taskTitle) => {
+          handleUpdateDraft({
+            taskTitle: `Recall Repair: ${taskTitle}`,
+            category: 'Revision',
+            plannedFocusMin: 15,
+            plannedBreakMin: 5,
+            cyclesPlanned: 1,
+            sessionIntention: 'Explain without notes after rapid review',
+          });
+        }}
+        onSaveRachelDeliverables={(title, deliverables) => {
+          const cur = studioV2.commonplace || [];
+          updateFocusV2State({
+            commonplace: [
+              {
+                id: `deliv-${Date.now()}`,
+                type: 'Filed',
+                text: `${title}: ${deliverables.join(', ')}`,
+                date: todayISO,
+                subjectName: 'Deliverable',
+              },
+              ...cur,
+            ].slice(0, 60),
+          });
+        }}
+      />
+
+      <PartnerReviewModal
+        isOpen={partnerReviewOpen}
+        onClose={() => setPartnerReviewOpen(false)}
+        dailySummary={dailySummary}
+        goalMinutes={goalTotalMinutes}
+        bigThreeCount={bigThreeIds.length}
+        onSaveReview={(review) => {
+          const cur = Array.isArray(studioV2.partnerReviews) ? studioV2.partnerReviews : [];
+          updateFocusV2State({
+            partnerReviews: [{ ...review, date: todayISO }, ...cur].slice(0, 20),
+          });
+        }}
+      />
+
+      <BreathingModal isOpen={breathingOpen} onClose={() => setBreathingOpen(false)} />
 
       <FocusReportsModal
         isOpen={reportsOpen}
         onClose={() => setReportsOpen(false)}
         todayISO={todayISO}
-        activeMood={activeMood}
+        activeMood={studyMode}
         sessions={focusSessions}
         subjects={subjects}
         dailyGoalHours={focusSettings?.dailyGoalHours ?? 6}
@@ -465,7 +722,8 @@ export default function FocusPlannerPage({ onNavigate }) {
 
       <StrictFocusOverlay
         isOpen={strictOverlayOpen}
-        activeMood={activeMood}
+        activeMood={studyMode}
+        environmentMode={environmentMode}
         activeRun={focusActiveRun}
         progress={focusProgress}
         onPause={pauseTimerSession}

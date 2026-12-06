@@ -4,14 +4,16 @@ import {
   FOCUS_MOOD_CATALOG,
   formatMMSS,
 } from '../../../../shared/focusTimer';
+import { MODE_METHODOLOGY } from '../../../../shared/focusStudioV2Catalog';
 
 /**
  * Fullscreen calming Strict Focus Overlay preventing tab distraction.
- * Requires intentional confirm + distraction reason to exit an active session early.
+ * Uses mode-specific lock identity (LIBRARY SILENCE, COURT IN SESSION, BILLABLE HOURS, etc.).
  */
 export default function StrictFocusOverlay({
   isOpen,
   activeMood = 'elle',
+  environmentMode = 'default',
   activeRun,
   progress,
   onPause,
@@ -27,6 +29,7 @@ export default function StrictFocusOverlay({
   if (!isOpen || !activeRun || activeRun.phase === 'idle') return null;
 
   const moodSpec = FOCUS_MOOD_CATALOG[activeMood] || FOCUS_MOOD_CATALOG.elle;
+  const methodSpec = MODE_METHODOLOGY[activeMood] || MODE_METHODOLOGY.elle;
   const isPaused = activeRun.phase === 'paused';
   const isBreak =
     activeRun.phase === 'short_break' || activeRun.phase === 'long_break';
@@ -35,6 +38,7 @@ export default function StrictFocusOverlay({
     <div
       className="focus-strict-curtain"
       data-focus-mood={activeMood}
+      data-focus-env={environmentMode}
       role="dialog"
       aria-modal="true"
       aria-label="Strict Focus Lock Sanctuary"
@@ -42,7 +46,7 @@ export default function StrictFocusOverlay({
       <div className="focus-strict-inner">
         <div className="focus-strict-top">
           <span className="focus-strict-pill">
-            STRICT LOCK · CYCLE {activeRun.currentCycle} OF {activeRun.cyclesPlanned}
+            {methodSpec.strictTitle} · CYCLE {activeRun.currentCycle} OF {activeRun.cyclesPlanned}
           </span>
           <button
             type="button"
@@ -62,7 +66,7 @@ export default function StrictFocusOverlay({
             />
           </div>
 
-          <p className="focus-strict-quote">&ldquo;{moodSpec.quote}&rdquo;</p>
+          <p className="focus-strict-quote">{methodSpec.strictSubtitle}</p>
           <div className="focus-strict-clock focus-tabular">
             {formatMMSS(progress.remainingSeconds)}
           </div>
@@ -77,7 +81,7 @@ export default function StrictFocusOverlay({
             <span>·</span>
             <span className="focus-tabular">{progress.percentage}% complete</span>
             <span>·</span>
-            <span className="focus-tabular">zz {activeRun.distractionCount || 0}</span>
+            <span className="focus-tabular">{activeRun.distractionCount || 0} interruptions</span>
           </div>
         </div>
 

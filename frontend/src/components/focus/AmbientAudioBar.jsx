@@ -1,36 +1,37 @@
 import React, { useEffect, useState } from 'react';
 import { AmbientAudioEngine } from '../../utils/AmbientAudioEngine';
+import { MODE_METHODOLOGY } from '../../../../shared/focusStudioV2Catalog';
 import { SoundManager } from '../../utils/SoundManager';
 
 const AMBIENT_CARDS = [
   {
     key: 'rain',
     title: 'Soft Rain',
-    subtitle: 'Window rainfall',
+    subtitle: 'Rain on library glass',
     poster: '/assets/focus/moods/suits-briefcase.jpg',
   },
   {
     key: 'lofi',
     title: 'Lo-Fi Vinyl',
-    subtitle: 'Warm crackling tape',
+    subtitle: 'Warm tape keys',
     poster: '/assets/focus/posters/lofi-train.jfif',
   },
   {
     key: 'cafe',
     title: 'Matcha Café',
-    subtitle: 'Espresso hum',
+    subtitle: 'Corner morning pour',
     poster: '/assets/focus/posters/matcha-cup.jpg',
   },
   {
     key: 'library',
     title: 'Quiet Library',
-    subtitle: 'Yale stacks',
+    subtitle: 'Oak reading room',
     poster: '/assets/focus/moods/rory-books.jpg',
   },
   {
     key: 'moon',
     title: 'Night Moon',
-    subtitle: 'Midnight brownian calm',
+    subtitle: 'Moonlit garden breeze',
     poster: '/assets/focus/moods/ivy-candle.jpg',
   },
 ];
@@ -61,6 +62,8 @@ export function extractYouTubeEmbedUrl(rawInput) {
  * Pinterest-inspired Ambient Sound Posters + Web Audio Mixer + Distraction-Free Study Theater.
  */
 export default function AmbientAudioBar({
+  studyMode = 'elle',
+  environmentMode = 'default',
   ambientMix = {},
   moodDefaultMix = {},
   youtubeUrl = '',
@@ -69,6 +72,8 @@ export default function AmbientAudioBar({
 }) {
   const [theaterOpen, setTheaterOpen] = useState(false);
   const [ytInput, setYtInput] = useState(youtubeUrl || '');
+  const methodSpec = MODE_METHODOLOGY[studyMode] || MODE_METHODOLOGY.elle;
+  const isMidnight = environmentMode === 'midnight-ivy';
 
   useEffect(() => {
     setYtInput(youtubeUrl || '');
@@ -148,6 +153,31 @@ export default function AmbientAudioBar({
           </button>
         </div>
       </div>
+
+      {/* Mode-Specific Curated Soundscape Recipes */}
+      {Array.isArray(methodSpec.soundPresets) && methodSpec.soundPresets.length > 0 && (
+        <div className="focus-sound-presets" role="group" aria-label={`${methodSpec.name} Sound Presets`}>
+          <span className="focus-sound-presets__lbl">
+            {isMidnight ? `${methodSpec.name} · Late Night Mixes` : `${methodSpec.name} Acoustic Presets`}:
+          </span>
+          {methodSpec.soundPresets.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              className="focus-reason-pill"
+              onClick={() => {
+                SoundManager.playClick();
+                const scaled = isMidnight
+                  ? { ...preset.mix, moon: Math.max(Number(preset.mix.moon) || 0, 0.25) }
+                  : preset.mix;
+                onChangeMix(scaled);
+              }}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* 5 Pinterest Ambient Cards + "No Scrolling" Poster Card */}
       <div className="focus-ambient-grid">

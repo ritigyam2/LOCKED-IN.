@@ -50,21 +50,54 @@ export default function SelfCarePage() {
 
   return (
     <div className="page-fade">
-      {/* Header Sanctuary (Reference 1 Pink + Sage + Cream relationship) */}
-      <section className="editorial-section editorial-section--sage">
-        <div className="master-progress-layout">
-          <div>
-            <span className="section-kicker">Daily Wellness Sanctuary · Resets Automatically Each New Day</span>
+      {/* Boutique Wellness Sanctuary Header */}
+      <section className="editorial-section editorial-section--sage editorial-hero-banner editorial-hero-banner--selfcare">
+        <img
+          src="/assets/backgrounds/selfcare-champagne-ritual.jpg"
+          alt=""
+          aria-hidden="true"
+          className="hero-banner-bg hero-banner-bg--selfcare"
+        />
+        <div className="hero-banner-veil hero-banner-veil--selfcare" aria-hidden="true" />
+
+        <div className="master-progress-layout hero-banner-content">
+          <div className="hero-frosted-plaque hero-frosted-plaque--sage">
+            <span className="section-kicker">
+              Daily Wellness Sanctuary · Resets Automatically Each New Day
+            </span>
             <h1 className="section-heading" style={{ fontSize: 'clamp(2.5rem, 4.8vw, 3.9rem)' }}>
               Daily Reset <span className="section-script-accent">self-care</span>
             </h1>
             <p className="section-lead">
               Keep your body and nervous system steady across 18-hour study days. Today’s checklist starts fresh every morning while all previous days remain saved in history.
             </p>
+
+            <div className="selfcare-hero-pulse">
+              <div className="selfcare-hero-pulse__top">
+                <span className="editorial-telemetry-pill">
+                  <strong>
+                    {completedCount} / {totalCount}
+                  </strong>{' '}
+                  {viewDate === todayISO ? 'Rituals Today' : `Rituals · ${viewDate}`}
+                </span>
+                <span className="editorial-telemetry-pill editorial-telemetry-pill--sage">
+                  <strong>{pct}%</strong> Balanced
+                </span>
+              </div>
+              <div style={{ maxWidth: '420px', marginTop: '10px' }}>
+                <ProgressBar
+                  percentage={pct}
+                  variant="sage"
+                  size="sm"
+                  showMilestones
+                  label={`${pct}% self-care completed`}
+                />
+              </div>
+            </div>
           </div>
 
           <div className="sticker-showcase" style={{ flexDirection: 'row', gap: '14px' }}>
-            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '155px' }}>
+            <div className="scrapbook-frame scrapbook-frame--tilt-left scrapbook-frame--washi" style={{ maxWidth: '155px' }}>
               <img src="/assets/icons/matcha-cat.jfif" alt="Matcha cat with pink bow sticker" />
             </div>
             <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '145px' }}>

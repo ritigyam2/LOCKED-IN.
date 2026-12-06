@@ -198,6 +198,27 @@ test('Focus Studio SQLite persistence, REST endpoints, garden blooms & reports w
   assert.equal(diskSnap.focusGarden.length, 1);
   assert.equal(diskSnap.focusGarden[0].note, 'Nailed virtual paging proofs');
   assert.equal(Math.round(diskSnap.focusSettings.dailyGoalHours * 60), 1439);
+
+  // 7. Focus Studio V2 settings (rachel/jessica/closer, midnight-ivy, commonplace, bigThreeIds) persist cleanly
+  const v2Updated = reopened.updateFocusSettings({
+    activeMood: 'jessica',
+    environmentMode: 'midnight-ivy',
+    studioV2: {
+      bigThreeIds: ['u1', 'u2'],
+      commonplace: [{ id: 'cp1', type: 'Idea', text: 'Banker algorithm', date: '2026-12-06' }],
+    },
+  });
+  assert.equal(v2Updated.activeMood, 'jessica');
+  assert.equal(v2Updated.environmentMode, 'midnight-ivy');
+  assert.equal(v2Updated.studioV2.bigThreeIds.length, 2);
+
   reopened.close();
+
+  const reopenedAgain = createStudyDatabase(dbPath);
+  const v2Snap = reopenedAgain.getSnapshot();
+  assert.equal(v2Snap.focusSettings.activeMood, 'jessica');
+  assert.equal(v2Snap.focusSettings.environmentMode, 'midnight-ivy');
+  assert.deepEqual(v2Snap.focusSettings.studioV2.bigThreeIds, ['u1', 'u2']);
+  reopenedAgain.close();
   cleanupDir(dir);
 });

@@ -20,10 +20,24 @@ export default function EndSemPlanPage({ onSelectDateAndGoHome }) {
 
   return (
     <div className="page-fade">
-      {/* Header matching Reference 3 & 4 editorial structure */}
-      <section className="editorial-section editorial-section--cream">
-        <div className="master-progress-layout">
-          <div>
+      {/* Archival Exam Stationery Header */}
+      <section className="editorial-section editorial-section--cream editorial-hero-banner editorial-hero-banner--roadmap">
+        <img
+          src="/assets/backgrounds/roadmap-ivory-lace.jpg"
+          alt=""
+          aria-hidden="true"
+          className="hero-banner-bg hero-banner-bg--roadmap"
+        />
+        <img
+          src="/assets/backgrounds/roadmap-espresso-leopard.jpg"
+          alt=""
+          aria-hidden="true"
+          className="hero-banner-bg hero-banner-bg--roadmap-corner"
+        />
+        <div className="hero-banner-veil hero-banner-veil--roadmap" aria-hidden="true" />
+
+        <div className="master-progress-layout hero-banner-content">
+          <div className="hero-frosted-plaque hero-frosted-plaque--cream">
             <span className="section-kicker">Source of Truth: ENDSEM_Study_Plan.pdf</span>
             <h1 className="section-heading" style={{ fontSize: 'clamp(2.5rem, 4.8vw, 3.8rem)' }}>
               End-Sem Master Plan <span className="section-script-accent">roadmap</span>
@@ -31,16 +45,28 @@ export default function EndSemPlanPage({ onSelectDateAndGoHome }) {
             <p className="section-lead">
               Your complete December 6 (Day 1 · Starting From Scratch) – December 20 (Day 15), 2026 execution system. First-pass syllabus coverage across all 41 units (51.0h) plus 2.0h/day closed-book question-practice sprints across Dec 6 – Dec 9, 4:00 AM (57.0h total) conclude before December 9, 4:00 AM; every pre-exam day drills that single exam exclusively.
             </p>
+
+            <div className="hero-telemetry-row">
+              <span className="editorial-telemetry-pill">
+                <strong>Dec 6 – 9 Cutoff</strong> · 41 Units
+              </span>
+              <span className="editorial-telemetry-pill">
+                <strong>Dec 10 – 20</strong> · 7 Exam Sprints
+              </span>
+              <span className="editorial-telemetry-pill">
+                <strong>2.0h/Day</strong> Closed-Book Practice
+              </span>
+            </div>
           </div>
 
-          <div className="sticker-showcase sticker-showcase--row">
-            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '175px' }}>
+          <div className="sticker-triad">
+            <div className="scrapbook-frame scrapbook-frame--tilt-left scrapbook-frame--washi sticker-triad__top">
               <img src="/assets/quotes/fail-finals.jfif" alt="Finals motivation sticker" />
             </div>
-            <div className="scrapbook-frame scrapbook-frame--tilt-right" style={{ maxWidth: '145px' }}>
+            <div className="scrapbook-frame scrapbook-frame--tilt-right sticker-triad__left">
               <img src="/assets/icons/heart-dice.jfif" alt="Pink heart dice sticker" />
             </div>
-            <div className="scrapbook-frame scrapbook-frame--tilt-left" style={{ maxWidth: '125px' }}>
+            <div className="scrapbook-frame scrapbook-frame--tilt-left sticker-triad__right">
               <img src="/assets/icons/diet-coke.jfif" alt="Pink Diet Coke aesthetic illustration" />
             </div>
           </div>

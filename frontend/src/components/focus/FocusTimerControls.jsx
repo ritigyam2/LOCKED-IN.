@@ -4,6 +4,7 @@ import {
   FOCUS_CATEGORY_META,
   clampNumber,
 } from '../../../../shared/focusTimer';
+import { MODE_METHODOLOGY } from '../../../../shared/focusStudioV2Catalog';
 import { SoundManager } from '../../utils/SoundManager';
 
 const DURATION_PRESETS = [
@@ -14,25 +15,50 @@ const DURATION_PRESETS = [
 ];
 
 /**
- * Custom Task Label, Category Tagging, Linked Syllabus Subject, and Focus/Break/Cycle Steppers.
+ * Custom Task Label, Mode-Specific Intention / Deliverable, Categories, Subject & Steppers.
  */
 export default function FocusTimerControls({
+  studyMode = 'elle',
   draftConfig,
   onChangeDraft,
   subjects = [],
   disabled = false,
 }) {
+  const methodSpec = MODE_METHODOLOGY[studyMode] || MODE_METHODOLOGY.elle;
+
   const updateField = (patch) => {
     if (disabled || typeof onChangeDraft !== 'function') return;
     onChangeDraft(patch);
   };
+
+  const intentionLabel =
+    studyMode === 'rory'
+      ? 'Before You Begin — Explain Without Notes'
+      : studyMode === 'rachel'
+        ? 'Deliverable — What Will Exist When Done?'
+        : studyMode === 'jessica' || studyMode === 'closer'
+          ? 'Strategic Objective'
+          : 'Measurable Case Target';
+
+  const intentionPlaceholder =
+    studyMode === 'rory'
+      ? "e.g. Explain Banker's Algorithm safety check without notes..."
+      : studyMode === 'rachel'
+        ? 'e.g. 20 solved normalization questions + error log'
+        : studyMode === 'jessica' || studyMode === 'closer'
+          ? 'e.g. Finish Unit 4 + 20 closed-book PYQs'
+          : 'e.g. Solve 15 DP problems independently >= 85%...';
 
   return (
     <div className={`focus-controls-box ${disabled ? 'focus-controls-box--locked' : ''}`}>
       {/* Task Label Input */}
       <div className="focus-field">
         <label htmlFor="focus-task-label-input" className="focus-field__label">
-          Pomodoro Task Label
+          {studyMode === 'rachel'
+            ? 'Matter / Assignment Label'
+            : studyMode === 'rory'
+              ? 'Reading / Study Topic'
+              : 'Focus Block Label'}
         </label>
         <input
           id="focus-task-label-input"
@@ -45,6 +71,72 @@ export default function FocusTimerControls({
           className="focus-text-input"
         />
       </div>
+
+      {/* Mode-Aware Intention / Deliverable + Quick Intention Chips */}
+      <div className="focus-field">
+        <label htmlFor="focus-intention-input" className="focus-field__label">
+          {intentionLabel}
+        </label>
+        <input
+          id="focus-intention-input"
+          type="text"
+          maxLength={160}
+          disabled={disabled}
+          value={draftConfig.sessionIntention || ''}
+          onChange={(e) => updateField({ sessionIntention: e.target.value })}
+          placeholder={intentionPlaceholder}
+          className="focus-text-input"
+        />
+        <div className="focus-intention-chips" role="group" aria-label="Intention Mode">
+          {methodSpec.intentions.map((chip) => {
+            const active = draftConfig.intentionType === chip;
+            return (
+              <button
+                key={chip}
+                type="button"
+                disabled={disabled}
+                className={`focus-reason-pill ${active ? 'focus-reason-pill--active' : ''}`}
+                onClick={() => {
+                  SoundManager.playClick();
+                  updateField({
+                    intentionType: chip,
+                    sessionIntention: draftConfig.sessionIntention || chip,
+                  });
+                }}
+              >
+                {chip}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Elle Confidence Calibration Pre-Session (Section 26) */}
+      {studyMode === 'elle' && (
+        <div className="focus-field focus-calibration-strip">
+          <span className="focus-field__label">
+            How intimidating does this feel? ({draftConfig.elleBeforeRating ?? 'Optional'})
+          </span>
+          <div className="focus-rating-row" role="group" aria-label="Pre-session intimidation 1 to 5">
+            {[1, 2, 3, 4, 5].map((score) => (
+              <button
+                key={score}
+                type="button"
+                disabled={disabled}
+                className={`focus-rating-btn focus-tabular ${
+                  draftConfig.elleBeforeRating === score ? 'focus-rating-btn--active' : ''
+                }`}
+                onClick={() => {
+                  SoundManager.playClick();
+                  updateField({ elleBeforeRating: score });
+                }}
+              >
+                {score}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Category Tags */}
       <div className="focus-field">
