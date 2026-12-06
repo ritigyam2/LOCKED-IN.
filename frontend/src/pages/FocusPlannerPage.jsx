@@ -306,6 +306,7 @@ export default function FocusPlannerPage({ onNavigate }) {
           alt=""
           aria-hidden="true"
           className="focus-hero-backdrop-img"
+          style={{ objectPosition: moodSpec.heroPosition || 'center 42%' }}
         />
         <div className="focus-hero-scrim" aria-hidden="true" />
 

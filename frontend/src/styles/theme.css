@@ -3403,7 +3403,7 @@ input:focus-visible {
   --focus-goal-fill: linear-gradient(90deg, #87b895 0%, #dfb878 60%, #d9a2b6 100%);
   --focus-glass-bg: rgba(24, 20, 32, 0.74);
   --focus-glass-rim: rgba(223, 184, 120, 0.40);
-  --focus-hero-scrim: linear-gradient(100deg, rgba(25, 22, 31, 0.92) 26%, rgba(34, 29, 41, 0.72) 64%, rgba(25, 22, 31, 0.30) 100%);
+  --focus-hero-scrim: linear-gradient(100deg, rgba(24, 20, 30, 0.94) 24%, rgba(30, 25, 38, 0.76) 62%, rgba(24, 20, 30, 0.44) 100%);
   --focus-bezel-a: #f0d7a8;
   --focus-bezel-b: #c9a163;
   --focus-bezel-c: #a68254;
@@ -3436,8 +3436,9 @@ input:focus-visible {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 32%;
-  filter: blur(0.5px) saturate(1.1);
+  object-position: center 42%;
+  opacity: 0.72;
+  filter: blur(1.2px) saturate(0.95) contrast(0.98);
   transform: scale(1.02);
 }
 
