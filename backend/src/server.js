@@ -17,6 +17,11 @@ const MIME_TYPES = {
   '.jpeg': 'image/jpeg',
   '.jfif': 'image/jpeg',
   '.wav': 'audio/wav',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.m4a': 'audio/mp4',
+  '.aac': 'audio/aac',
+  '.webm': 'audio/webm',
 };
 
 function sendJson(res, status, data) {
@@ -248,7 +253,7 @@ export function createApiServer({ dbPath, distDir } = {}) {
       }
 
       // Serve built static frontend in production when dist/ exists
-      if (method === 'GET' && fs.existsSync(resolvedDist)) {
+      if ((method === 'GET' || method === 'HEAD') && fs.existsSync(resolvedDist)) {
         const cleanPath = pathname === '/' ? '/index.html' : pathname;
         const candidate = path.resolve(resolvedDist, `.${cleanPath}`);
         if (!candidate.startsWith(resolvedDist)) {
@@ -259,12 +264,52 @@ export function createApiServer({ dbPath, distDir } = {}) {
           : path.join(resolvedDist, 'index.html');
         const ext = path.extname(targetFile).toLowerCase();
         const mime = MIME_TYPES[ext] || 'application/octet-stream';
-        res.writeHead(200, {
+        const stat = fs.statSync(targetFile);
+        const total = stat.size;
+        const baseHeaders = {
           'Content-Type': mime,
+          'Accept-Ranges': 'bytes',
           'X-Content-Type-Options': 'nosniff',
           'X-Frame-Options': 'SAMEORIGIN',
           'Referrer-Policy': 'strict-origin-when-cross-origin',
+        };
+
+        const rangeHeader = req.headers.range;
+        if (rangeHeader && /^bytes=\d*-\d*$/.test(rangeHeader)) {
+          const [rawStart, rawEnd] = rangeHeader.replace(/^bytes=/, '').split('-');
+          let start = rawStart ? Number(rawStart) : 0;
+          let end = rawEnd ? Number(rawEnd) : total - 1;
+          if (!rawStart && rawEnd) {
+            start = Math.max(0, total - Number(rawEnd));
+            end = total - 1;
+          }
+          if (Number.isNaN(start) || Number.isNaN(end) || start < 0 || start >= total || end < start) {
+            res.writeHead(416, { ...baseHeaders, 'Content-Range': `bytes */${total}` });
+            res.end();
+            return;
+          }
+          end = Math.min(end, total - 1);
+          res.writeHead(206, {
+            ...baseHeaders,
+            'Content-Range': `bytes ${start}-${end}/${total}`,
+            'Content-Length': String(end - start + 1),
+          });
+          if (method === 'HEAD') {
+            res.end();
+            return;
+          }
+          fs.createReadStream(targetFile, { start, end }).pipe(res);
+          return;
+        }
+
+        res.writeHead(200, {
+          ...baseHeaders,
+          'Content-Length': String(total),
         });
+        if (method === 'HEAD') {
+          res.end();
+          return;
+        }
         fs.createReadStream(targetFile).pipe(res);
         return;
       }

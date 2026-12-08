@@ -33,6 +33,7 @@ import {
   resumeFocusRun,
   startFocusRun,
 } from '../../../shared/focusTimer';
+import { DEFAULT_SUBLIMINAL_PLAYLIST } from '../../../shared/youtubeAudio';
 import { logStructuredError } from '../../../shared/logger';
 
 const StudyContext = createContext(null);
@@ -95,6 +96,8 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
   const [selectedSeedKey, setSelectedSeedKey] = useState('stargazer-lily');
   const [lastCompletedFocusSession, setLastCompletedFocusSession] = useState(null);
   const [focusNowMs, setFocusNowMs] = useState(() => Date.now());
+  const [streamDockOpen, setStreamDockOpen] = useState(false);
+  const [streamDockMinimized, setStreamDockMinimized] = useState(false);
   const handledPhaseEndRef = useRef('');
   const pausedFromPhaseRef = useRef('focus');
 
@@ -879,6 +882,23 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
     });
   };
 
+  const openStreamDock = (targetUrl, { minimized = false } = {}) => {
+    const chosenUrl =
+      typeof targetUrl === 'string' && targetUrl.trim()
+        ? targetUrl.trim()
+        : (focusSettings?.youtubeUrl || '').trim() || DEFAULT_SUBLIMINAL_PLAYLIST.url;
+    if (chosenUrl !== (focusSettings?.youtubeUrl || '').trim()) {
+      updateFocusSettings({ youtubeUrl: chosenUrl });
+    }
+    setStreamDockMinimized(Boolean(minimized));
+    setStreamDockOpen(true);
+  };
+
+  const closeStreamDock = () => {
+    setStreamDockOpen(false);
+    setStreamDockMinimized(false);
+  };
+
   const value = {
     todayISO,
     selectedDate,
@@ -938,6 +958,11 @@ export function StudyProvider({ children, repository = defaultStudyRepository })
     incrementFocusDistraction,
     soundEnabled,
     toggleSound,
+    streamDockOpen,
+    streamDockMinimized,
+    setStreamDockMinimized,
+    openStreamDock,
+    closeStreamDock,
     getDailyPlanDetails,
   };
 

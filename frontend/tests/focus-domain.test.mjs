@@ -32,6 +32,13 @@ import {
 import { IMAGE_CREDITS } from '../src/data/imageCredits.js';
 import { DAILY_PLANS, INITIAL_UNITS, SUBJECTS } from '../src/data/studyData.js';
 import { deriveStudyStreakStats } from '../src/domain/progress.js';
+import { AMBIENT_TRACKS, AmbientAudioEngine } from '../src/utils/AmbientAudioEngine.js';
+import {
+  DEFAULT_SUBLIMINAL_PLAYLIST,
+  SUBLIMINAL_MANIFESTATIONS,
+  extractYouTubeEmbedUrl,
+  parseYouTubeAudioTarget,
+} from '../../shared/youtubeAudio.js';
 
 test('Focus Studio constants & all copied focus image assets exist on disk cleanly', () => {
   assert.equal(FOCUS_PAGE_TITLE, 'STRAIGHT *A GIRL');
@@ -135,11 +142,11 @@ test('Smart To-Do Auto-Pomodoro suggestions convert Page 1 units accurately', ()
   assert.equal(split90.breakMinutes, 10);
 
   const suggestions = deriveFocusSuggestions({
-    dateISO: '2026-12-06',
+    dateISO: '2026-12-08',
     dailyPlans: DAILY_PLANS,
     units: INITIAL_UNITS.map((u) => ({ ...u, completed: false })),
     customScheduleTasks: {
-      '2026-12-06': [{ id: 't-1', title: 'DSA Past Paper Mock', durationMinutes: 120, completed: false }],
+      '2026-12-08': [{ id: 't-1', title: 'DSA Past Paper Mock', durationMinutes: 120, completed: false }],
     },
     preferredFocusMin: 50,
   });
@@ -325,4 +332,59 @@ test('Focus sessions sync honestly into Page 1 Study Streak without ticking syll
   assert.equal(streak.currentStreak, 2);
   assert.equal(streak.studiedToday, true);
   assert.equal(units.every((u) => !u.completed), true);
+});
+
+test('Ambient Studio mixer points to existing ready-made local MP3 recordings and stays SSR-safe', () => {
+  const publicDir = path.resolve(import.meta.dirname, '../public');
+  const keys = ['rain', 'lofi', 'cafe', 'library', 'moon'];
+  assert.deepEqual(Object.keys(AMBIENT_TRACKS), keys);
+
+  for (const key of keys) {
+    const track = AMBIENT_TRACKS[key];
+    assert.equal(track.url, `/sounds/ambient/${key}.mp3`);
+    const filePath = path.join(publicDir, track.url.replace(/^\//, ''));
+    assert.equal(fs.existsSync(filePath), true, `Missing ambient audio file: ${filePath}`);
+    assert.ok(fs.statSync(filePath).size > 50_000, `Ambient audio file too small: ${filePath}`);
+  }
+
+  // Should be a safe no-op in Node SSR without window
+  assert.doesNotThrow(() => {
+    AmbientAudioEngine.applyMix({ rain: 0.45, lofi: 0.3 });
+    AmbientAudioEngine.muteAll();
+  });
+});
+
+test('YouTube playlist & video parser handles Study Subliminal playlist, watch+list URLs, and rejects non-YouTube URLs', () => {
+  assert.equal(DEFAULT_SUBLIMINAL_PLAYLIST.id, 'PLCbL3iAkFzgk');
+  assert.ok(SUBLIMINAL_MANIFESTATIONS.length >= 3);
+
+  const plFull = parseYouTubeAudioTarget('https://www.youtube.com/playlist?list=PLCbL3iAkFzgk');
+  assert.equal(plFull.valid, true);
+  assert.equal(plFull.kind, 'playlist');
+  assert.equal(plFull.playlistId, 'PLCbL3iAkFzgk');
+  assert.equal(plFull.label, 'Study Subliminals');
+  assert.equal(plFull.embedUrl, 'https://www.youtube.com/embed/videoseries?list=PLCbL3iAkFzgk&rel=0');
+
+  const plBare = parseYouTubeAudioTarget('PLCbL3iAkFzgk');
+  assert.equal(plBare.valid, true);
+  assert.equal(plBare.kind, 'playlist');
+  assert.equal(plBare.embedUrl, 'https://www.youtube.com/embed/videoseries?list=PLCbL3iAkFzgk&rel=0');
+
+  const vidWithPl = parseYouTubeAudioTarget('https://www.youtube.com/watch?v=j6tx82H55ms&list=PLCbL3iAkFzgk&index=1');
+  assert.equal(vidWithPl.valid, true);
+  assert.equal(vidWithPl.kind, 'playlist_video');
+  assert.equal(vidWithPl.embedUrl, 'https://www.youtube.com/embed/j6tx82H55ms?list=PLCbL3iAkFzgk&rel=0');
+
+  const singleShort = parseYouTubeAudioTarget('https://youtu.be/jfKfPfyJRdk?si=test');
+  assert.equal(singleShort.valid, true);
+  assert.equal(singleShort.kind, 'video');
+  assert.equal(extractYouTubeEmbedUrl('https://youtu.be/jfKfPfyJRdk?si=test'), 'https://www.youtube-nocookie.com/embed/jfKfPfyJRdk?rel=0');
+
+  const bareId = parseYouTubeAudioTarget('jfKfPfyJRdk');
+  assert.equal(bareId.valid, true);
+  assert.equal(bareId.videoId, 'jfKfPfyJRdk');
+
+  const evil = parseYouTubeAudioTarget('https://evil.example.com/playlist?list=PLCbL3iAkFzgk');
+  assert.equal(evil.valid, false);
+  assert.equal(evil.embedUrl, '');
 });

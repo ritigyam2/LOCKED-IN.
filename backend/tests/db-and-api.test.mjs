@@ -238,7 +238,7 @@ test('SQLite catalog sync removes obsolete schedule rows and updates metadata wi
     const store1 = createStudyDatabase(dbPath);
     store1.setUnitCompletion('coa-u1', true);
     store1.updateUnitMeta('analog2-u1', 'MOSFET Small Signal', 'Custom topics');
-    store1.setExtraTaskCompletion('2026-12-06-os-prac', true);
+    store1.setExtraTaskCompletion('2026-12-09-os-blitz', true);
     store1.addCustomTask({ date: '2026-12-04', title: 'Kept personal task', durationMinutes: 30 });
 
     // Inject stale Dec 4 plan & stale subject window to simulate old catalog state
@@ -253,13 +253,13 @@ test('SQLite catalog sync removes obsolete schedule rows and updates metadata wi
     const snap = store2.getSnapshot();
     assert.deepEqual(snap.completedUnitIds, ['coa-u1']);
     assert.equal(snap.customUnitMeta['analog2-u1'].title, 'MOSFET Small Signal');
-    assert.equal(snap.extraTaskCompletions['2026-12-06-os-prac'], true);
+    assert.equal(snap.extraTaskCompletions['2026-12-09-os-blitz'], true);
     assert.equal(snap.customScheduleTasks['2026-12-04'][0].title, 'Kept personal task');
 
     const oldPlan = store2.db.prepare("SELECT * FROM daily_plans WHERE date = '2026-12-04'").get();
     assert.equal(oldPlan, undefined);
     const coaSubj = store2.db.prepare("SELECT pass1_window FROM subjects WHERE id = 'coa'").get();
-    assert.equal(coaSubj.pass1_window, 'Dec 7 (Day 2)');
+    assert.equal(coaSubj.pass1_window, 'Dec 11 (U1–U3) + Dec 12 (U4–U6)');
     store2.close();
   } finally {
     cleanupDir(dir);

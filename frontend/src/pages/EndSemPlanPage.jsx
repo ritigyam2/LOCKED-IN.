@@ -38,23 +38,23 @@ export default function EndSemPlanPage({ onSelectDateAndGoHome }) {
 
         <div className="master-progress-layout hero-banner-content">
           <div className="hero-frosted-plaque hero-frosted-plaque--cream">
-            <span className="section-kicker">Source of Truth: ENDSEM_Study_Plan.pdf</span>
+            <span className="section-kicker">Source of Truth: ENDSEM_Study_Plan.pdf · 10:00 PM Launch</span>
             <h1 className="section-heading" style={{ fontSize: 'clamp(2.5rem, 4.8vw, 3.8rem)' }}>
               End-Sem Master Plan <span className="section-script-accent">roadmap</span>
             </h1>
             <p className="section-lead">
-              Your complete December 6 (Day 1 · Starting From Scratch) – December 20 (Day 15), 2026 execution system. First-pass syllabus coverage across all 41 units (51.0h) plus 2.0h/day closed-book question-practice sprints across Dec 6 – Dec 9, 4:00 AM (57.0h total) conclude before December 9, 4:00 AM; every pre-exam day drills that single exam exclusively.
+              Synchronized 100% with your regenerated <strong>ENDSEM_Study_Plan.pdf</strong> (Dec 8 10:00 PM → Dec 20 Day 13). Compress OS (6u, 7.25h) + DCN (5u, 6.75h) cleanly by 12:00 PM Dec 9, then roll straight into 19.0h of OS practice sets &amp; revision (12:00 PM Dec 9 → 7:00 AM Dec 10), finishing all 41 / 41 syllabi by Dec 15.
             </p>
 
             <div className="hero-telemetry-row">
               <span className="editorial-telemetry-pill">
-                <strong>Dec 6 – 9 Cutoff</strong> · 41 Units
+                <strong>Dec 8 (10 PM → 12 PM)</strong> · OS + DCN (14.0h)
               </span>
               <span className="editorial-telemetry-pill">
-                <strong>Dec 10 – 20</strong> · 7 Exam Sprints
+                <strong>Dec 9 (12 PM → 7 AM)</strong> · 19.0h OS Practice
               </span>
               <span className="editorial-telemetry-pill">
-                <strong>2.0h/Day</strong> Closed-Book Practice
+                <strong>Dec 15</strong> · All 41 / 41 Syllabi Done
               </span>
             </div>
           </div>
@@ -77,12 +77,12 @@ export default function EndSemPlanPage({ onSelectDateAndGoHome }) {
       <section className="editorial-section editorial-section--blush" style={{ paddingTop: '28px', paddingBottom: '28px' }}>
         <div className="hitlist-grid" style={{ marginTop: 0 }}>
           <div className="hitlist-card">
-            <span className="section-kicker">MIT-Grade 100/100 Protocol</span>
+            <span className="section-kicker">Rigorous 19.0h/Day Protocol (Synced With ENDSEM_Study_Plan.pdf)</span>
             <ul style={{ margin: '8px 0 0', paddingLeft: '18px', fontSize: '0.86rem', lineHeight: 1.65, color: 'var(--text-body)' }}>
-              <li><strong>Fresh Start Dec 6 (Day 1) + Cutoff Dec 9, 4:00 AM:</strong> Start from scratch on Dec 6 and finish all 41 units cleanly at 19.0h/day across Dec 6 – Dec 9 (4:00 AM) (57.0h total) before switching to OS-only exam mode.</li>
-              <li><strong>2.0h/Day Closed-Book Question Sprints:</strong> Full Phase-1 priority on finishing syllabus (70% concept capture → 30% inline checks), capped by 2.0h/day closed-book Tier-A sprints logging mistakes into your Error Log.</li>
-              <li><strong>Living Error Log Loop:</strong> Diagnose every weak derivation, formula, or trace and retest it the very next day.</li>
-              <li><strong>Exclusive Exam-Eve + Morning Sweep:</strong> Day before each exam = 100% that exam ONLY; exam morning = 2.0h rapid entire-syllabus retrieval.</li>
+              <li><strong>Dec 8 Compressed Sprint (10:00 PM → 12:00 PM Dec 9 · 14.0h):</strong> Clear ALL 6 OS (7.25h: 10:00 PM–05:15 AM) + ALL 5 DCN (6.75h: 05:15 AM–12:00 PM) cleanly — hits <strong>11 / 41 (27%)</strong> by noon.</li>
+              <li><strong>Dec 9 ALL 19.0h OS Practice &amp; Revision (12:00 PM → 7:00 AM Dec 10):</strong> Roll straight into 19.0h pure OS practice sets, kernel/sync proofs, timed 2021–2024 ESE PYQs, and pre-exam closed-book audit.</li>
+              <li><strong>41 / 41 Syllabi Done by Dec 15:</strong> Dec 11 (DCN Exam + Full DAA 6u + COA U1–U3); Dec 12 (COA U4–U6 + Full ML 7u + 4.0h DAA practice); Dec 15 (COA Exam + Full MPMC 5u + Full Analog-2 6u + 3.0h ML practice).</li>
+              <li><strong>Pure Single-Subject Exam Grinds:</strong> Dec 10 post-OS (14.5h DCN), Dec 13 (19h DAA), Dec 14 post-DAA (14.5h COA), Dec 16 (19h ML), Dec 17 post-ML (7.5h MPMC + 7.0h Analog-2), Dec 18 (19h MPMC), Dec 19 post-MPMC (14.5h Analog-2).</li>
             </ul>
           </div>
 
@@ -110,9 +110,9 @@ export default function EndSemPlanPage({ onSelectDateAndGoHome }) {
       <section className="editorial-section">
         <div className="plan-filter-bar" role="group" aria-label="Filter study plan days">
           {[
-            { id: 'all', label: 'All Days (Dec 6 – Dec 20)' },
-            { id: 'pass1', label: 'Phase 1: Coverage + Practice (Dec 6 – Dec 9, 4 AM)' },
-            { id: 'pass2', label: 'Phase 2: Exam-Eve & Pass 2 (Dec 9 – Dec 20)' },
+            { id: 'all', label: 'All Days (Dec 8 – Dec 20)' },
+            { id: 'pass1', label: 'Syllabus Rush Days (Dec 8, 11, 12, 15)' },
+            { id: 'pass2', label: 'Pure Exam Grinds (Dec 9–10, 13–14, 16–20)' },
             { id: 'exams', label: 'Exam Days Only (7)' },
           ].map((btn) => (
             <button
@@ -164,7 +164,7 @@ export default function EndSemPlanPage({ onSelectDateAndGoHome }) {
                   <div className="roadmap-badges">
                     {isToday && <span className="mini-tag mini-tag--sage">Today</span>}
                     {exam && examSubj && <span className="mini-tag">Exam: {examSubj.shortName}</span>}
-                    {isDeadline && <span className="mini-tag mini-tag--butter">Pass-1 Cutoff (Dec 9, 4 AM)</span>}
+                    {isDeadline && <span className="mini-tag mini-tag--butter">OS Grind Tomorrow (Dec 9)</span>}
                   </div>
 
                   <button

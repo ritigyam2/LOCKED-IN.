@@ -69,7 +69,7 @@ export default function SelfCarePage() {
               Daily Reset <span className="section-script-accent">self-care</span>
             </h1>
             <p className="section-lead">
-              Keep your body and nervous system steady across 18-hour study days. Today’s checklist starts fresh every morning while all previous days remain saved in history.
+              Keep your body and nervous system steady across 19-hour study days. Today’s checklist starts fresh every morning while all previous days remain saved in history.
             </p>
 
             <div className="selfcare-hero-pulse">

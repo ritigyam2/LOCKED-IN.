@@ -507,22 +507,22 @@ input:focus-visible {
 }
 
 .hero-banner-bg--home {
-  opacity: 0.34;
-  filter: saturate(0.90) contrast(0.96);
+  opacity: 0.44;
+  filter: saturate(0.96) contrast(1);
 }
 
 .hero-banner-veil--home {
   background:
     linear-gradient(
       95deg,
-      rgba(255, 250, 247, 0.86) 0%,
-      rgba(255, 243, 247, 0.68) 58%,
-      rgba(253, 238, 244, 0.54) 100%
+      rgba(255, 250, 247, 0.72) 0%,
+      rgba(255, 243, 247, 0.52) 58%,
+      rgba(253, 238, 244, 0.36) 100%
     ),
     radial-gradient(
       ellipse at 28% 50%,
-      rgba(255, 252, 248, 0.34) 0%,
-      rgba(251, 234, 240, 0.14) 100%
+      rgba(255, 252, 248, 0.22) 0%,
+      rgba(251, 234, 240, 0.08) 100%
     );
 }
 
@@ -533,6 +533,9 @@ input:focus-visible {
 }
 
 .master-progress-card--vellum {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   background: linear-gradient(168deg, rgba(255, 252, 247, 0.91) 0%, rgba(253, 247, 242, 0.89) 100%);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -542,6 +545,38 @@ input:focus-visible {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.90),
     0 18px 45px rgba(93, 55, 63, 0.07);
+}
+
+.master-progress-card__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.48;
+  filter: sepia(0.14) hue-rotate(-12deg) saturate(1.08) brightness(1.05);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.master-progress-card__veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse at 44% 48%,
+      rgba(255, 252, 248, 0.72) 0%,
+      rgba(255, 247, 249, 0.44) 68%,
+      rgba(252, 238, 244, 0.20) 100%
+    );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.master-progress-card__inner {
+  position: relative;
+  z-index: 2;
 }
 
 .hero-kicker-row {
@@ -792,16 +827,16 @@ input:focus-visible {
 
 .hero-banner-bg--subjects {
   object-position: 82% center;
-  opacity: 0.34;
-  filter: saturate(0.92) contrast(0.98);
+  opacity: 0.48;
+  filter: saturate(0.98) contrast(1.02);
 }
 
 .hero-banner-veil--subjects {
   background: linear-gradient(
     100deg,
-    rgba(251, 234, 240, 0.97) 28%,
-    rgba(251, 234, 240, 0.86) 56%,
-    rgba(251, 234, 240, 0.44) 100%
+    rgba(251, 234, 240, 0.84) 24%,
+    rgba(251, 234, 240, 0.64) 56%,
+    rgba(251, 234, 240, 0.24) 100%
   );
 }
 
@@ -839,22 +874,22 @@ input:focus-visible {
 }
 
 .hero-banner-bg--roadmap {
-  opacity: 0.34;
-  filter: contrast(0.96) saturate(0.86);
+  opacity: 0.50;
+  filter: contrast(1.02) saturate(0.94);
 }
 
 .hero-banner-bg--roadmap-corner {
-  opacity: 0.10;
-  -webkit-mask-image: linear-gradient(125deg, black 0%, transparent 30%);
-  mask-image: linear-gradient(125deg, black 0%, transparent 30%);
+  opacity: 0.16;
+  -webkit-mask-image: linear-gradient(125deg, black 0%, transparent 32%);
+  mask-image: linear-gradient(125deg, black 0%, transparent 32%);
 }
 
 .hero-banner-veil--roadmap {
   background: linear-gradient(
     104deg,
-    rgba(253, 248, 242, 0.96) 34%,
-    rgba(253, 248, 242, 0.86) 70%,
-    rgba(251, 234, 240, 0.66) 100%
+    rgba(253, 248, 242, 0.84) 28%,
+    rgba(253, 248, 242, 0.66) 66%,
+    rgba(251, 234, 240, 0.42) 100%
   );
 }
 
@@ -877,17 +912,17 @@ input:focus-visible {
 
 .hero-banner-bg--selfcare {
   object-position: 80% center;
-  opacity: 0.26;
-  filter: blur(1px) saturate(0.92);
-  transform: scale(1.02);
+  opacity: 0.46;
+  filter: saturate(0.96) contrast(1.02);
+  transform: scale(1.01);
 }
 
 .hero-banner-veil--selfcare {
   background: linear-gradient(
     105deg,
-    rgba(238, 243, 232, 0.96) 36%,
-    rgba(238, 243, 232, 0.84) 70%,
-    rgba(251, 234, 240, 0.58) 100%
+    rgba(238, 243, 232, 0.84) 28%,
+    rgba(238, 243, 232, 0.62) 66%,
+    rgba(251, 234, 240, 0.34) 100%
   );
 }
 
@@ -3403,7 +3438,7 @@ input:focus-visible {
   --focus-goal-fill: linear-gradient(90deg, #87b895 0%, #dfb878 60%, #d9a2b6 100%);
   --focus-glass-bg: rgba(24, 20, 32, 0.74);
   --focus-glass-rim: rgba(223, 184, 120, 0.40);
-  --focus-hero-scrim: linear-gradient(100deg, rgba(24, 20, 30, 0.94) 24%, rgba(30, 25, 38, 0.76) 62%, rgba(24, 20, 30, 0.44) 100%);
+  --focus-hero-scrim: linear-gradient(100deg, rgba(25, 22, 31, 0.92) 26%, rgba(34, 29, 41, 0.72) 64%, rgba(25, 22, 31, 0.30) 100%);
   --focus-bezel-a: #f0d7a8;
   --focus-bezel-b: #c9a163;
   --focus-bezel-c: #a68254;
@@ -3436,9 +3471,8 @@ input:focus-visible {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 42%;
-  opacity: 0.72;
-  filter: blur(1.2px) saturate(0.95) contrast(0.98);
+  object-position: center 32%;
+  filter: blur(0.5px) saturate(1.1);
   transform: scale(1.02);
 }
 
@@ -5366,6 +5400,376 @@ input:focus-visible {
   width: 100%;
   height: 100%;
   border: 0;
+}
+
+/* Subliminals & Manifestation Audio Studio + Cross-Tab Floating Dock */
+.focus-subliminal-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--focus-surface-alt, var(--bg-blush));
+  border: 1px solid var(--focus-border, var(--border-rose));
+}
+
+.focus-subliminal-note {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  color: var(--focus-muted, var(--text-muted));
+  line-height: 1.45;
+}
+
+.focus-subliminal-dock-ctrls {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.focus-subliminal-label-input {
+  flex: 0 1 190px !important;
+  min-width: 140px !important;
+}
+
+.focus-subliminal-saved-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.focus-subliminal-chip-del {
+  border: 1px solid var(--focus-border, var(--border-rose));
+  background: var(--focus-surface, #fffdf9);
+  color: var(--focus-muted, var(--text-muted));
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  font-size: 0.78rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.focus-subliminal-chip-del:hover {
+  color: var(--focus-accent-deep, var(--accent-rose-deep));
+  border-color: var(--focus-accent, var(--accent-rose));
+}
+
+.focus-subliminal-intention-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--focus-border, var(--border-rose));
+}
+
+.focus-subliminal-intention-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.subliminal-launcher {
+  position: fixed;
+  left: 22px;
+  bottom: 22px;
+  z-index: 59;
+}
+
+.subliminal-launcher__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-rose);
+  background: rgba(255, 253, 249, 0.96);
+  color: var(--text-ink);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  box-shadow: 0 10px 26px rgba(157, 69, 99, 0.18);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.subliminal-launcher__btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(157, 69, 99, 0.25);
+}
+
+.subliminal-launcher__sparkle {
+  color: var(--accent-rose-deep);
+  font-size: 0.88rem;
+}
+
+.subliminal-launcher__tag {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-blush);
+  color: var(--accent-rose-deep);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.subliminal-dock {
+  --focus-border: var(--border-rose);
+  --focus-surface: var(--bg-canvas);
+  --focus-surface-alt: var(--bg-blush);
+  --focus-bg: #fffdf9;
+  --focus-ink: var(--text-ink);
+  --focus-muted: var(--text-muted);
+  --focus-accent: var(--accent-rose);
+  --focus-accent-deep: var(--accent-rose-deep);
+
+  position: fixed;
+  left: 22px;
+  bottom: 22px;
+  z-index: 59;
+  width: min(370px, calc(100vw - 32px));
+  background: rgba(255, 253, 249, 0.98);
+  border: 1px solid var(--border-rose);
+  border-radius: 20px;
+  box-shadow: 0 18px 42px rgba(74, 34, 48, 0.22);
+  overflow: hidden;
+  backdrop-filter: blur(10px);
+}
+
+.subliminal-dock--minimized {
+  width: auto;
+  max-width: min(470px, calc(100vw - 32px));
+  border-radius: var(--radius-pill);
+  box-shadow: 0 12px 28px rgba(157, 69, 99, 0.22);
+}
+
+.subliminal-dock__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 8px;
+  background: linear-gradient(135deg, #fdf3f6 0%, #fffdf9 100%);
+  border-bottom: 1px solid var(--border-rose);
+}
+
+.subliminal-dock__meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.subliminal-dock__eyebrow {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-rose-deep);
+  font-weight: 700;
+}
+
+.subliminal-dock__title {
+  font-size: 0.86rem;
+  color: var(--text-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.subliminal-dock__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.subliminal-dock__icon-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--border-rose);
+  background: #fff;
+  color: var(--accent-rose-deep);
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.subliminal-dock__icon-btn--close:hover {
+  background: var(--bg-blush);
+}
+
+.subliminal-dock__frame-wrap {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 205px;
+  background: #171319;
+}
+
+.subliminal-dock__frame-hidden {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  left: -9999px;
+  top: -9999px;
+  opacity: 0.001;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.subliminal-dock__iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.subliminal-dock__body {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.subliminal-dock__presets {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.subliminal-dock__intention-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.subliminal-dock__intention-lbl {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--accent-rose-deep);
+  flex-shrink: 0;
+}
+
+.subliminal-dock__aff-input {
+  padding: 6px 10px !important;
+  font-size: 0.76rem !important;
+  border-radius: 10px !important;
+}
+
+.subliminal-dock__rain-btn {
+  padding: 5px 10px !important;
+  font-size: 0.71rem !important;
+  flex-shrink: 0;
+}
+
+.subliminal-dock__quick-form {
+  display: flex;
+  gap: 6px;
+}
+
+.subliminal-dock__url-input {
+  padding: 6px 10px !important;
+  font-size: 0.76rem !important;
+  border-radius: 10px !important;
+}
+
+.subliminal-dock__go-btn {
+  padding: 5px 12px !important;
+  font-size: 0.73rem !important;
+  flex-shrink: 0;
+}
+
+.subliminal-dock__error {
+  margin: 0;
+  font-size: 0.73rem;
+  color: #a13456;
+  font-weight: 600;
+}
+
+.subliminal-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 13px;
+}
+
+.subliminal-pill__main {
+  border: none;
+  background: transparent;
+  color: var(--text-ink);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 0;
+  font-family: inherit;
+}
+
+.subliminal-pill__pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-rose);
+  flex-shrink: 0;
+  box-shadow: 0 0 0 3px rgba(201, 107, 136, 0.22);
+}
+
+.subliminal-pill__title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent-rose-deep);
+  white-space: nowrap;
+}
+
+.subliminal-pill__aff {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 155px;
+}
+
+.subliminal-pill__btn {
+  border: 1px solid var(--border-rose);
+  background: var(--bg-blush);
+  color: var(--accent-rose-deep);
+  border-radius: var(--radius-pill);
+  padding: 4px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.subliminal-pill__btn--active {
+  background: var(--accent-rose-deep);
+  border-color: var(--accent-rose-deep);
+  color: #fff;
+}
+
+.subliminal-pill__close {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--border-rose);
+  background: #fff;
+  color: var(--accent-rose-deep);
+  font-weight: 700;
+  font-size: 0.82rem;
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  .subliminal-launcher,
+  .subliminal-dock {
+    left: 14px;
+    bottom: 72px;
+  }
 }
 
 /* Coherent 4-4-6 Breathing SOS Modal */

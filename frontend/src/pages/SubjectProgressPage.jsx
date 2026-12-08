@@ -136,8 +136,8 @@ export default function SubjectProgressPage() {
                     <h2 className="subject-band__name">{subj.name}</h2>
                     <div className="subject-band__meta">
                       <span>Code: {subj.code}</span>
-                      <span>Pass-1: {subj.pass1Window}</span>
-                      <span>Pass-2: {subj.pass2Window}</span>
+                      <span>Syllabus: {subj.pass1Window}</span>
+                      <span>Grind: {subj.pass2Window}</span>
                       <span>Exam: {examFormatted}</span>
                     </div>
                   </div>

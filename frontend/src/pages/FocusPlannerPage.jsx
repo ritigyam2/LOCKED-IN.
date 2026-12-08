@@ -110,6 +110,11 @@ export default function FocusPlannerPage({ onNavigate }) {
     lastCompletedFocusSession,
     dismissCompletedFocusSession,
     streakStats,
+    streamDockOpen,
+    streamDockMinimized,
+    setStreamDockMinimized,
+    openStreamDock,
+    closeStreamDock,
   } = useStudy();
 
   const { studyMode, environmentMode } = normalizeStudyMood(
@@ -306,7 +311,6 @@ export default function FocusPlannerPage({ onNavigate }) {
           alt=""
           aria-hidden="true"
           className="focus-hero-backdrop-img"
-          style={{ objectPosition: moodSpec.heroPosition || 'center 42%' }}
         />
         <div className="focus-hero-scrim" aria-hidden="true" />
 
@@ -522,15 +526,23 @@ export default function FocusPlannerPage({ onNavigate }) {
         onOpenPartnerReview={() => setPartnerReviewOpen(true)}
       />
 
-      {/* Distinct Multi-Layered Foley Ambient Audio & Study Theater */}
+      {/* Distinct Multi-Layered Foley Ambient Audio & Study Subliminals */}
       <AmbientAudioBar
         studyMode={studyMode}
         environmentMode={environmentMode}
         ambientMix={focusSettings?.ambientMix}
         moodDefaultMix={moodSpec.defaultAmbient}
         youtubeUrl={focusSettings?.youtubeUrl}
+        subliminalAffirmation={studioV2?.subliminalAffirmation || ''}
+        savedAudioStreams={Array.isArray(studioV2?.savedAudioStreams) ? studioV2.savedAudioStreams : []}
+        streamDockOpen={streamDockOpen}
+        streamDockMinimized={streamDockMinimized}
         onChangeMix={(mixPatch) => updateFocusSettings({ ambientMix: mixPatch })}
         onChangeYoutubeUrl={(url) => updateFocusSettings({ youtubeUrl: url })}
+        onUpdateStudioV2={updateFocusV2State}
+        onOpenStreamDock={openStreamDock}
+        onMinimizeStreamDock={(minVal) => setStreamDockMinimized(minVal)}
+        onCloseStreamDock={closeStreamDock}
       />
 
       {/* Interactive Botanical Focus Garden & Character Collection */}

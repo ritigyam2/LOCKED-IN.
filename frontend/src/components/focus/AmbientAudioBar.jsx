@@ -1,7 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { AmbientAudioEngine } from '../../utils/AmbientAudioEngine';
 import { MODE_METHODOLOGY } from '../../../../shared/focusStudioV2Catalog';
+import {
+  CURATED_STUDY_STREAMS,
+  DEFAULT_SUBLIMINAL_PLAYLIST,
+  SUBLIMINAL_MANIFESTATIONS,
+  extractYouTubeEmbedUrl,
+  parseYouTubeAudioTarget,
+} from '../../../../shared/youtubeAudio';
 import { SoundManager } from '../../utils/SoundManager';
+
+export { extractYouTubeEmbedUrl };
 
 const AMBIENT_CARDS = [
   {
@@ -36,30 +45,9 @@ const AMBIENT_CARDS = [
   },
 ];
 
-const CURATED_STREAMS = [
-  { label: 'Lofi Study Beats', videoId: 'jfKfPfyJRdk' },
-  { label: 'Rory Gilmore Jazz & Rain', videoId: 'mPZkdNFkNps' },
-  { label: 'Classical Focus Piano', videoId: '4Tr0otuiQuU' },
-];
-
-export function extractYouTubeEmbedUrl(rawInput) {
-  if (!rawInput || typeof rawInput !== 'string') return '';
-  const trimmed = rawInput.trim();
-  const idMatch =
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/.exec(
-      trimmed
-    );
-  if (idMatch) {
-    return `https://www.youtube-nocookie.com/embed/${idMatch[1]}?rel=0`;
-  }
-  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
-    return `https://www.youtube-nocookie.com/embed/${trimmed}?rel=0`;
-  }
-  return '';
-}
-
 /**
- * Pinterest-inspired Ambient Sound Posters + Web Audio Mixer + Distraction-Free Study Theater.
+ * Pinterest-inspired Ambient Sound Posters + Web Audio Mixer + Study Subliminals & Manifestation Deck.
+ * Controls the single persistent FloatingSubliminalDock mounted in AppShell so playback never stops on tab switch.
  */
 export default function AmbientAudioBar({
   studyMode = 'elle',
@@ -67,22 +55,28 @@ export default function AmbientAudioBar({
   ambientMix = {},
   moodDefaultMix = {},
   youtubeUrl = '',
+  subliminalAffirmation = '',
+  savedAudioStreams = [],
+  streamDockOpen = false,
+  streamDockMinimized = false,
   onChangeMix,
   onChangeYoutubeUrl,
+  onUpdateStudioV2,
+  onOpenStreamDock,
+  onMinimizeStreamDock,
+  onCloseStreamDock,
 }) {
-  const [theaterOpen, setTheaterOpen] = useState(false);
-  const [ytInput, setYtInput] = useState(youtubeUrl || '');
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [ytInput, setYtInput] = useState(youtubeUrl || DEFAULT_SUBLIMINAL_PLAYLIST.url);
+  const [saveLabel, setSaveLabel] = useState('');
+  const [urlError, setUrlError] = useState('');
+
   const methodSpec = MODE_METHODOLOGY[studyMode] || MODE_METHODOLOGY.elle;
   const isMidnight = environmentMode === 'midnight-ivy';
 
   useEffect(() => {
-    setYtInput(youtubeUrl || '');
+    setYtInput(youtubeUrl || DEFAULT_SUBLIMINAL_PLAYLIST.url);
   }, [youtubeUrl]);
-
-  // Apply Web Audio synthesis whenever mix changes cleanly
-  useEffect(() => {
-    AmbientAudioEngine.applyMix(ambientMix);
-  }, [ambientMix]);
 
   const anySoundPlaying = AMBIENT_CARDS.some(
     (card) => Number(ambientMix?.[card.key] || 0) > 0.01
@@ -107,24 +101,88 @@ export default function AmbientAudioBar({
     });
   };
 
-  const handleLoadYt = (e) => {
-    e.preventDefault();
-    const clean = extractYouTubeEmbedUrl(ytInput);
+  const applySubliminalBed = () => {
     SoundManager.playClick();
-    onChangeYoutubeUrl(clean || ytInput.trim());
+    onChangeMix({
+      rain: 0.28,
+      lofi: 0,
+      cafe: 0,
+      library: 0.14,
+      moon: 0.12,
+    });
   };
 
-  const embedSrc = extractYouTubeEmbedUrl(youtubeUrl);
+  const launchStreamUrl = (rawUrl) => {
+    const parsed = parseYouTubeAudioTarget(rawUrl);
+    if (!parsed.valid) {
+      setUrlError('Paste a valid YouTube playlist or video link/ID.');
+      return false;
+    }
+    setUrlError('');
+    SoundManager.playClick();
+    setYtInput(parsed.normalizedUrl);
+    if (onOpenStreamDock) {
+      onOpenStreamDock(parsed.normalizedUrl, { minimized: false });
+    } else if (onChangeYoutubeUrl) {
+      onChangeYoutubeUrl(parsed.normalizedUrl);
+    }
+    return true;
+  };
+
+  const handleLoadYt = (e) => {
+    e.preventDefault();
+    launchStreamUrl(ytInput);
+  };
+
+  const handleSavePreset = () => {
+    const parsed = parseYouTubeAudioTarget(ytInput);
+    if (!parsed.valid || !onUpdateStudioV2) {
+      setUrlError('Enter a valid YouTube playlist or video link before saving.');
+      return;
+    }
+    const cleanLabel = (saveLabel || '').trim() || parsed.label;
+    const alreadySaved = savedAudioStreams.some((s) => s.url === parsed.normalizedUrl);
+    if (alreadySaved) {
+      setUrlError('This playlist/stream is already saved.');
+      return;
+    }
+    SoundManager.playClick();
+    setUrlError('');
+    const nextList = [
+      ...savedAudioStreams,
+      { id: `stream-${Date.now()}`, label: cleanLabel.slice(0, 40), url: parsed.normalizedUrl },
+    ].slice(-8);
+    onUpdateStudioV2({ savedAudioStreams: nextList });
+    setSaveLabel('');
+  };
+
+  const handleRemoveSaved = (id) => {
+    if (!onUpdateStudioV2) return;
+    SoundManager.playClick();
+    onUpdateStudioV2({
+      savedAudioStreams: savedAudioStreams.filter((s) => s.id !== id),
+    });
+  };
+
+  const activeParsed = parseYouTubeAudioTarget(youtubeUrl || DEFAULT_SUBLIMINAL_PLAYLIST.url);
 
   return (
-    <section className="focus-card focus-ambient-section" aria-label="Ambient Soundscapes & Study Posters">
+    <section className="focus-card focus-ambient-section" aria-label="Ambient Soundscapes & Study Subliminals">
       <div className="focus-card__head">
         <div>
-          <span className="section-eyebrow">Pinterest Soundscape Studio</span>
-          <h2 className="focus-card__title">Ambient Mix &amp; Visual Reminders</h2>
+          <span className="section-eyebrow">Pinterest Soundscape &amp; Manifestation Audio</span>
+          <h2 className="focus-card__title">Ambient Mix &amp; Study Subliminals</h2>
         </div>
 
         <div className="focus-ambient-toolbar">
+          <button
+            type="button"
+            className={`pastel-btn ${streamDockOpen ? 'focus-btn-active' : ''}`}
+            onClick={() => launchStreamUrl(DEFAULT_SUBLIMINAL_PLAYLIST.url)}
+            title="Play your Study Subliminals playlist in the persistent player dock"
+          >
+            ✦ Play Study Subliminals
+          </button>
           <button type="button" className="pastel-btn" onClick={applyMoodMix}>
             Match Mood Mix
           </button>
@@ -143,13 +201,13 @@ export default function AmbientAudioBar({
           )}
           <button
             type="button"
-            className={`pastel-btn ${theaterOpen ? 'focus-btn-active' : ''}`}
+            className={`pastel-btn ${drawerOpen ? 'focus-btn-active' : ''}`}
             onClick={() => {
               SoundManager.playClick();
-              setTheaterOpen((v) => !v);
+              setDrawerOpen((v) => !v);
             }}
           >
-            {theaterOpen ? 'Hide Study Stream' : 'Study Stream Drawer'}
+            {drawerOpen ? 'Hide Subliminal Studio' : 'Subliminals & Streams'}
           </button>
         </div>
       </div>
@@ -176,6 +234,14 @@ export default function AmbientAudioBar({
               {preset.label}
             </button>
           ))}
+          <button
+            type="button"
+            className="focus-reason-pill"
+            onClick={applySubliminalBed}
+            title="Soft rain + quiet library + subtle moon layer tuned to sit softly under subliminal audio"
+          >
+            ✦ Subliminal Soft Layer
+          </button>
         </div>
       )}
 
@@ -234,56 +300,172 @@ export default function AmbientAudioBar({
         </aside>
       </div>
 
-      {/* Collapsible Distraction-Free YouTube Study Theater */}
-      {theaterOpen && (
+      {/* Collapsible Subliminal & Persistent YouTube Playlist Control Studio */}
+      {drawerOpen && (
         <div className="focus-theater-drawer">
+          <div className="focus-subliminal-banner">
+            <div>
+              <span className="focus-sound-presets__lbl">Your Manifestation Playlist · Syncs Across All Tabs</span>
+              <p className="focus-subliminal-note">
+                Audio runs inside the bottom-left Study Dock so switching to Home, Subjects, or End-Sem Plan keeps your subliminals playing uninterrupted.
+              </p>
+            </div>
+            <div className="focus-subliminal-dock-ctrls">
+              {streamDockOpen ? (
+                <>
+                  <button
+                    type="button"
+                    className="pastel-btn"
+                    onClick={() => {
+                      SoundManager.playClick();
+                      onMinimizeStreamDock && onMinimizeStreamDock(!streamDockMinimized);
+                    }}
+                  >
+                    {streamDockMinimized ? 'Expand Dock' : 'Minimize to Pill'}
+                  </button>
+                  <button
+                    type="button"
+                    className="pastel-btn"
+                    onClick={() => {
+                      SoundManager.playClick();
+                      onCloseStreamDock && onCloseStreamDock();
+                    }}
+                  >
+                    Stop Dock
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="focus-secondary-btn"
+                  onClick={() => launchStreamUrl(ytInput || DEFAULT_SUBLIMINAL_PLAYLIST.url)}
+                >
+                  Open Subliminal Dock
+                </button>
+              )}
+            </div>
+          </div>
+
           <form onSubmit={handleLoadYt} className="focus-theater-form">
             <input
               type="text"
               value={ytInput}
-              onChange={(e) => setYtInput(e.target.value)}
-              placeholder="Paste YouTube watch URL or video ID for distraction-free study audio..."
+              onChange={(e) => {
+                setYtInput(e.target.value);
+                if (urlError) setUrlError('');
+              }}
+              placeholder="Paste YouTube playlist URL, watch URL, or playlist/video ID..."
               className="focus-text-input"
-              aria-label="YouTube study video URL or ID"
+              aria-label="YouTube study playlist or video URL"
+            />
+            <input
+              type="text"
+              maxLength={40}
+              value={saveLabel}
+              onChange={(e) => setSaveLabel(e.target.value)}
+              placeholder="Label to save (optional)..."
+              className="focus-text-input focus-subliminal-label-input"
+              aria-label="Custom playlist preset name"
             />
             <button type="submit" className="focus-secondary-btn">
-              Load Stream
+              Play in Dock
+            </button>
+            <button type="button" className="pastel-btn" onClick={handleSavePreset}>
+              + Save Preset
             </button>
           </form>
 
+          {urlError && <p className="subliminal-dock__error">{urlError}</p>}
+
           <div className="focus-theater-presets">
-            {CURATED_STREAMS.map((stream) => (
-              <button
-                key={stream.videoId}
-                type="button"
-                className="focus-reason-pill"
-                onClick={() => {
-                  SoundManager.playClick();
-                  const nextUrl = `https://www.youtube.com/watch?v=${stream.videoId}`;
-                  setYtInput(nextUrl);
-                  onChangeYoutubeUrl(nextUrl);
-                }}
-              >
-                {stream.label}
-              </button>
+            {CURATED_STUDY_STREAMS.map((stream) => {
+              const isSelected =
+                streamDockOpen &&
+                activeParsed.valid &&
+                ((stream.playlistId && stream.playlistId === activeParsed.playlistId) ||
+                  (stream.videoId &&
+                    stream.videoId === activeParsed.videoId &&
+                    !activeParsed.playlistId));
+              return (
+                <button
+                  key={stream.id}
+                  type="button"
+                  className={`focus-reason-pill ${isSelected ? 'focus-reason-pill--active' : ''}`}
+                  onClick={() => launchStreamUrl(stream.url)}
+                >
+                  {stream.label}
+                </button>
+              );
+            })}
+
+            {savedAudioStreams.map((saved) => (
+              <span key={saved.id} className="focus-subliminal-saved-chip">
+                <button
+                  type="button"
+                  className={`focus-reason-pill ${
+                    streamDockOpen && youtubeUrl === saved.url ? 'focus-reason-pill--active' : ''
+                  }`}
+                  onClick={() => launchStreamUrl(saved.url)}
+                >
+                  ★ {saved.label}
+                </button>
+                <button
+                  type="button"
+                  className="focus-subliminal-chip-del"
+                  onClick={() => handleRemoveSaved(saved.id)}
+                  aria-label={`Remove saved stream ${saved.label}`}
+                  title="Remove saved stream"
+                >
+                  ×
+                </button>
+              </span>
             ))}
           </div>
 
-          {embedSrc ? (
-            <div className="focus-theater-frame-wrap">
-              <iframe
-                src={embedSrc}
-                title="Distraction-Free Study Stream"
-                className="focus-theater-iframe"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
+          <div className="focus-subliminal-intention-box">
+            <div className="focus-subliminal-intention-head">
+              <span className="focus-sound-presets__lbl">Manifestation Intention Pairing</span>
+              {activeParsed.valid && (
+                <a
+                  href={activeParsed.openUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="pastel-btn"
+                  style={{ padding: '4px 10px', fontSize: '0.73rem' }}
+                >
+                  Open on YouTube ↗
+                </a>
+              )}
             </div>
-          ) : (
-            <p className="focus-empty-copy">
-              Pick one of the curated streams above or paste any YouTube URL to play embedded cleanly without related-video rabbit holes.
-            </p>
-          )}
+            <input
+              type="text"
+              maxLength={85}
+              value={subliminalAffirmation}
+              onChange={(e) =>
+                onUpdateStudioV2 && onUpdateStudioV2({ subliminalAffirmation: e.target.value })
+              }
+              placeholder="Write what you're manifesting while studying (e.g., 9.5+ SGPA, effortless exam recall)..."
+              className="focus-text-input"
+              aria-label="Study manifestation intention"
+            />
+            <div className="focus-theater-presets">
+              {SUBLIMINAL_MANIFESTATIONS.map((mantra) => (
+                <button
+                  key={mantra}
+                  type="button"
+                  className={`focus-reason-pill ${
+                    subliminalAffirmation === mantra ? 'focus-reason-pill--active' : ''
+                  }`}
+                  onClick={() => {
+                    SoundManager.playClick();
+                    onUpdateStudioV2 && onUpdateStudioV2({ subliminalAffirmation: mantra });
+                  }}
+                >
+                  {mantra}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </section>

@@ -111,8 +111,8 @@ export default function DailyPlan({ onNavigate }) {
                 <div>
                   <div className="task-group-title">
                     {plan.phase === 'pass1'
-                      ? 'Daily Question Practice & Error-Log Anchors'
-                      : 'Pass-2 Revision, Practice & Exam Targets'}
+                      ? 'Optional Question Practice (Only If Time Permits)'
+                      : 'Aggressive Grind, Revision & Exam Targets'}
                   </div>
                   {extraTasks.map((t) => (
                     <StudyTask
@@ -130,7 +130,7 @@ export default function DailyPlan({ onNavigate }) {
             <div style={{ padding: '18px 0' }}>
               <p className="section-lead">
                 No scheduled End-Sem plan entry for this date. Select any date from{' '}
-                <strong>December 6 to December 20, 2026</strong> on the calendar above, or add a personal study task below.
+                <strong>December 7 to December 20, 2026</strong> on the calendar above, or add a personal study task below.
               </p>
             </div>
           )}
@@ -313,9 +313,9 @@ export default function DailyPlan({ onNavigate }) {
               </div>
             </div>
 
-            <div className="streak-trail" aria-label="Dec 6 to Dec 20 daily streak dots">
+            <div className="streak-trail" aria-label="Dec 8 to Dec 20 daily streak dots">
               <div className="streak-trail__meta">
-                <span>Dec 6 – Dec 20 Tracker</span>
+                <span>Dec 8 – Dec 20 Tracker</span>
                 <span>{streakStats.activeDates.length} / {streakStats.scheduledDates.length} Active</span>
               </div>
               <div className="streak-dots-row">

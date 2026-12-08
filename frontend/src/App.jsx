@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StudyProvider, useStudy } from './context/StudyContext';
+import { AmbientAudioEngine } from './utils/AmbientAudioEngine';
 import { SoundManager } from './utils/SoundManager';
 import Navigation from './components/Navigation';
 import CreditsModal from './components/CreditsModal';
 import FloatingFocusMiniPill from './components/focus/FloatingFocusMiniPill';
+import FloatingSubliminalDock from './components/focus/FloatingSubliminalDock';
 import HomePage from './pages/HomePage';
 import FocusPlannerPage from './pages/FocusPlannerPage';
 import SubjectProgressPage from './pages/SubjectProgressPage';
@@ -13,7 +15,12 @@ import SelfCarePage from './pages/SelfCarePage';
 function AppShell() {
   const [currentPage, setCurrentPage] = useState('home');
   const [creditsOpen, setCreditsOpen] = useState(false);
-  const { setSelectedDate, overallProgress } = useStudy();
+  const { setSelectedDate, overallProgress, focusSettings } = useStudy();
+
+  // Keep Web Audio foley ambient mix synchronized across all pages (layers cleanly under subliminals)
+  useEffect(() => {
+    AmbientAudioEngine.applyMix(focusSettings?.ambientMix || {});
+  }, [focusSettings?.ambientMix]);
 
   const handleNavigate = (page) => {
     if (page !== currentPage) {
@@ -82,6 +89,8 @@ function AppShell() {
           setCreditsOpen(false);
         }}
       />
+
+      <FloatingSubliminalDock />
 
       <FloatingFocusMiniPill
         currentPage={currentPage}

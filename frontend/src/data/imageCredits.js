@@ -12,10 +12,10 @@ export const IMAGE_CREDITS = [
     sourceUrl: '',
   },
   {
-    src: '/assets/icons/locking-in-char.jfif',
-    title: "I'm Locking In Study Character",
+    src: '/assets/icons/study-books-espresso.jfif',
+    title: 'Espresso & Blush Couture Books, Glasses and Coffee Cup',
     placement: 'Home · Syllabus Progress',
-    credit: 'Artist watermark on laptop (found via Pinterest — add creator handle/link)',
+    credit: 'Curated from WEBSITE TEMPLATES TO USE/STREAK/ICONS TO USE IN STREAK (add original artist link)',
     sourceUrl: '',
   },
   {
@@ -47,17 +47,10 @@ export const IMAGE_CREDITS = [
     sourceUrl: '',
   },
   {
-    src: '/assets/quotes/dont-give-up.jfif',
-    title: "Don't Give Up Pink Typography",
+    src: '/assets/quotes/if-not-now-when.jfif',
+    title: 'If Not Me Who, If Not Now When — Emma Watson',
     placement: 'Home · Mindset Corner',
-    credit: 'Curated via Pinterest (add original artist link)',
-    sourceUrl: '',
-  },
-  {
-    src: '/assets/quotes/i-can-i-will.jfif',
-    title: 'I Can and I Will Paper Sticker',
-    placement: 'Home · Mindset Corner',
-    credit: 'Curated via Pinterest (add original artist link)',
+    credit: 'Curated from ENDSEM/MOTIVATION (add photographer link)',
     sourceUrl: '',
   },
   {
@@ -125,9 +118,9 @@ export const IMAGE_CREDITS = [
   },
   {
     src: '/assets/quotes/just-new.jfif',
-    title: "It's Not Hard, It's Just New Card",
+    title: "It's Not Hard, It's Just New Blush Heart Card",
     placement: 'Self-Care · Sidebar',
-    credit: 'Curated via Pinterest (add original artist link)',
+    credit: 'Curated from WEBSITE TEMPLATES TO USE/QUOTES IMAGES TO USE (add original artist link)',
     sourceUrl: '',
   },
   {
@@ -138,17 +131,24 @@ export const IMAGE_CREDITS = [
     sourceUrl: '',
   },
   {
-    src: '/assets/quotes/lucky-girl.jfif',
-    title: 'Lucky Girl Park Motivation Graphic',
+    src: '/assets/quotes/study-common-sense.jfif',
+    title: 'Study Until It Is Common Sense Whiteboard Prep',
     placement: 'Home · Mindset Corner',
-    credit: 'Curated via Pinterest (add original artist link)',
+    credit: 'Curated from ENDSEM/MOTIVATION (add original creator link)',
     sourceUrl: '',
   },
   {
-    src: '/assets/icons/beyourself.jfif',
-    title: 'Be Yourself Card Graphic',
+    src: '/assets/quotes/actually-i-can.jfif',
+    title: 'Actually I Can Sunlit Skyline Glow',
     placement: 'Home · Mindset Corner',
-    credit: 'Curated via Pinterest (add original artist link)',
+    credit: 'Curated from ENDSEM/MOTIVATION (add original creator link)',
+    sourceUrl: '',
+  },
+  {
+    src: '/assets/quotes/emma-i-can.jfif',
+    title: 'Emma Watson Writing Notes — I Can and I Will',
+    placement: 'Home · Mindset Corner',
+    credit: 'Curated from ENDSEM/MOTIVATION (add original photographer/editor link)',
     sourceUrl: '',
   },
   {
@@ -484,7 +484,7 @@ export const IMAGE_CREDITS = [
   {
     src: '/assets/backgrounds/roadmap-ivory-lace.jpg',
     title: 'Vintage Ivory Chantilly Botanical Lace Texture',
-    placement: 'End-Sem Plan · Roadmap Hero Backdrop',
+    placement: 'Home · Master Syllabus Completion Card · End-Sem Plan · Hero Backdrop',
     credit: 'Curated from BACKGROUNDS/1118370519987899495.jfif (add creator link)',
     sourceUrl: '',
   },
@@ -505,7 +505,7 @@ export const IMAGE_CREDITS = [
   {
     src: '/assets/backgrounds/study-blush-gingham.jpg',
     title: 'Soft Blush Espresso Check Stationery Texture',
-    placement: 'Focus Studio · Goal Strip Ambient Sheen',
+    placement: 'Curated Background Archive',
     credit: 'Curated from BACKGROUNDS/1122451907177545623.jfif (add creator link)',
     sourceUrl: '',
   },

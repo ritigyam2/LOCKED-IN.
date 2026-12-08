@@ -52,19 +52,19 @@ export default function HomePage({ onNavigate }) {
             <img src="/assets/quotes/born-to-win.jfif" alt="Born to win calligraphic quote" />
           </div>
           <div className="scrapbook-frame">
-            <img src="/assets/quotes/dont-give-up.jfif" alt="Don't give up pink typography quote" />
+            <img src="/assets/quotes/emma-i-can.jfif" alt="Emma Watson writing I Can and I Will study inspiration" />
           </div>
           <div className="scrapbook-frame scrapbook-frame--tilt-right">
-            <img src="/assets/quotes/i-can-i-will.jfif" alt="I can and I will torn paper sticker" />
-          </div>
-          <div className="scrapbook-frame scrapbook-frame--tilt-left">
             <img src="/assets/quotes/dream-it.jfif" alt="If you can dream it you can do it pink flower quote" />
           </div>
+          <div className="scrapbook-frame scrapbook-frame--tilt-left">
+            <img src="/assets/quotes/if-not-now-when.jfif" alt="If not me, who? If not now, when? — Emma Watson study motivation" />
+          </div>
           <div className="scrapbook-frame">
-            <img src="/assets/quotes/lucky-girl.jfif" alt="Lucky Girl park motivation graphic" />
+            <img src="/assets/quotes/actually-i-can.jfif" alt="Actually I can pink sunlit skyline affirmation" />
           </div>
           <div className="scrapbook-frame scrapbook-frame--tilt-right">
-            <img src="/assets/icons/beyourself.jfif" alt="Be Yourself Frank Ocean card" />
+            <img src="/assets/quotes/study-common-sense.jfif" alt="Study until its common sense whiteboard exam preparation" />
           </div>
         </div>
       </section>

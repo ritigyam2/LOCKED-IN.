@@ -72,45 +72,41 @@ test('canonical progress derivations synchronize subject, overall, and daily cou
   assert.equal(overall1.percentage, 2);
 
   const unitMap1 = Object.fromEntries(units1.map((u) => [u.id, u]));
-  const dec6 = deriveDailyPlanDetails({
-    dateISO: '2026-12-06',
+  const dec8 = deriveDailyPlanDetails({
+    dateISO: '2026-12-08',
     dailyPlans: DAILY_PLANS,
     unitMap: unitMap1,
     extraTaskCompletions: {},
     customScheduleTasks: {},
     exams: EXAMS,
   });
-  // Dec 6 Day 1 has OS (6u) + DCN (5u) + DAA U1 = 12 units + 3 sprint tasks = 15 tasks (19.0h = 1140m)
-  assert.equal(dec6.completedCount, 0);
-  assert.equal(dec6.allTasksCount, 15);
-  assert.equal(dec6.remainingCount, 15);
-  assert.equal(dec6.totalMinutes, 1140);
+  // Dec 8 Day 1 (10 PM launch -> 12 PM noon Dec 9 compressed 14.0h) has OS (6u, 435m) + DCN (5u, 405m) = 11 units (840m)
+  assert.equal(dec8.completedCount, 0);
+  assert.equal(dec8.allTasksCount, 11);
+  assert.equal(dec8.remainingCount, 11);
+  assert.equal(dec8.totalMinutes, 840);
 
-  // Verify every canonical unit (41) is scheduled once in Phase 1 (Dec 6 – Dec 9 4AM cutoff)
-  const pass1UnitIds = Object.values(DAILY_PLANS)
-    .filter((p) => p.phase === 'pass1')
-    .flatMap((p) => p.unitIds);
-  assert.equal(pass1UnitIds.length, 41);
-  assert.equal(new Set(pass1UnitIds).size, 41);
-  assert.equal(DAILY_PLANS['2026-12-03'], undefined);
-  assert.equal(DAILY_PLANS['2026-12-04'], undefined);
-  assert.equal(DAILY_PLANS['2026-12-05'], undefined);
-  assert.equal(Object.keys(DAILY_PLANS).sort()[0], '2026-12-06');
+  // Verify every canonical unit (41) is scheduled exactly once across the Dec 8 – Dec 20 plan
+  const scheduledUnitIds = Object.values(DAILY_PLANS).flatMap((p) => p.unitIds);
+  assert.equal(scheduledUnitIds.length, 41);
+  assert.equal(new Set(scheduledUnitIds).size, 41);
+  assert.equal(DAILY_PLANS['2026-12-07'], undefined);
+  assert.equal(Object.keys(DAILY_PLANS).sort()[0], '2026-12-08');
 
-  // Verify study streak + studied hours derivation across Dec 6 & Dec 7
+  // Verify study streak + studied hours derivation across Dec 8 & Dec 9
   const unitsStreak = deriveUnits(INITIAL_UNITS, ['os-u1', 'daa-u2'], {});
   const streak = deriveStudyStreakStats({
     units: unitsStreak,
     dailyPlans: DAILY_PLANS,
-    extraTaskCompletions: { '2026-12-06-os-prac': true },
+    extraTaskCompletions: { '2026-12-09-os-mocks': true },
     customScheduleTasks: {},
-    todayISO: '2026-12-07',
+    todayISO: '2026-12-09',
   });
   assert.equal(streak.currentStreak, 2);
   assert.equal(streak.longestStreak, 2);
-  // os-u1 (30m) + daa-u2 (75m) + 2026-12-06-os-prac (60m) = 165m (2.8h)
-  assert.equal(streak.totalStudiedMinutes, 165);
-  assert.equal(streak.totalHours, 2.8);
+  // os-u1 (30m) + daa-u2 (90m) + 2026-12-09-os-mocks (240m) = 360m (6h)
+  assert.equal(streak.totalStudiedMinutes, 360);
+  assert.equal(streak.totalHours, 6);
 });
 
 test('schema validators reject malformed inputs and sanitize valid payloads', () => {
